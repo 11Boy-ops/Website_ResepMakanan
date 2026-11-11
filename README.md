@@ -1,6 +1,6 @@
 # ResepKita
 
-Website Resep Makanan. UTS Pemrograman Web, D4 Manajemen Informatika 2025, Universitas Negeri Surabaya.
+Website Resep Makanan. UTS Pemrograman Web, D4 Manajemen Informatika, Universitas Negeri Surabaya.
 
 - Kelompok: 10 (2025B), proposal "Website Resep Makanan (ResepKita)"
 - Dosen: Ari Kurniawan, S.Kom., M.T.
