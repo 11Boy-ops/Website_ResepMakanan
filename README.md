@@ -17,7 +17,7 @@ Repository ini dikerjakan oleh **dua orang** dan berisi dua bagian:
 | Nama | NIM | Peran | Lokasi di repository |
 |------|-----|-------|----------------------|
 | Wahyu Adi Pratama | 25091397067 | Frontend | `frontend/` |
-| [Nama teman] | [NIM teman] | Backend dan sesi admin | `backend/` (akan ditambahkan) |
+| Achmad Mohammad Rivaldi | 25091397061 | Backend dan sesi admin | `backend/` |
 
 ## Struktur repository
 
@@ -82,7 +82,7 @@ Teknologi: HTML, CSS, dan JavaScript dengan jQuery.
 - Form unggah: validasi jQuery untuk judul, kategori, kesulitan, deskripsi, porsi, waktu, tipe dan ukuran foto, bahan dan takaran, serta langkah. Setelah lolos, resep disimpan di localStorage browser dan langsung tampil di Katalog Resep dengan rating "Baru".
 - Takaran bahan yang diketik pengguna (mis. `2 sdm`, `1 1/2 gelas`) dipecah menjadi angka dan satuan sehingga ikut berubah saat porsi diubah. Takaran tanpa angka (`secukupnya`) atau berupa rentang (`2-3 siung`) ditampilkan apa adanya.
 
-## Penyimpanan lokal (kondisi saat ini)
+## Penyimpanan lokal
 
 Untuk saat ini frontend berjalan sendiri tanpa backend:
 
@@ -114,21 +114,55 @@ Ajax tidak bisa jalan jika `index.html` dibuka langsung (`file://`). Pakai serve
 
 # Backend dan sesi admin
 
-Dikerjakan oleh [Nama teman] (NIM [NIM teman]). **Bagian ini belum ditambahkan.** Folder `backend/` akan dimasukkan ke repository ini, dan bagian di bawah diisi oleh pemilik backend.
+Dikerjakan oleh Achmad Mohammad Rivaldi (NIM 25091397061). Folder ada di `backend/`, dan bagian di bawah diisi oleh pemilik backend.
 
-Hal yang perlu dilengkapi:
+| Item | Bagian (modul admin) |
+|------|---------------------------|
+| 2.a | Layout utama `index.html`: login admin simulasi (satu kartu di tengah), sidebar, topbar, dashboard (kartu statistik, komposisi status, resep terbaru) |
+| 2.b | Moderasi resep: cari, filter status, setujui, tolak dengan alasan, hapus, detail resep |
+| 2.c | Form kelola kategori resep dengan validasi jQuery, plus daftar kategori (ubah dan hapus) |
 
-- Teknologi yang dipakai (mis. PHP/MySQL atau Node.js)
-- Struktur folder `backend/`
-- Cara menjalankan (instalasi, konfigurasi database, file `.env`)
-- Daftar endpoint API
-- Fitur sesi admin (login, kelola resep, dan lainnya)
-- Cara frontend terhubung ke backend
+Wireframe dasar mengikuti proposal kelompok. Konten, fitur, dan tampilan (palet biru tua-teal, font Public Sans, sidebar, komponen kotak) dibuat sendiri dan berbeda dari modul pengguna.
+
+## Struktur file
+
+```
+index.html              layout utama (2.a): login, sidebar, dashboard
+pages/moderasi.html     konten moderasi (2.b), dimuat dengan Ajax
+pages/kategori.html     form kategori (2.c), dimuat dengan Ajax
+css/admin.css           semua gaya dan media query (tanpa framework CSS)
+js/config.js            konfigurasi, aturan validasi, state bersama
+js/utils.js             escape HTML, format tanggal, modal, toast
+js/store.js             data awal dari JSON + penyimpanan localStorage
+js/auth.js              validasi dan login simulasi
+js/dashboard.js         kartu statistik dan resep terbaru
+js/moderasi.js          fitur 2.b
+js/kategori.js          fitur 2.c
+js/main.js              navigasi hash dan pemuatan halaman Ajax
+data/resep-masuk.json   data contoh resep dan kategori
+images/                 logo (SVG)
+```
+
+Teknologi: HTML, CSS, JavaScript, jQuery 3.7.1 (CDN). Tanpa Bootstrap, tanpa backend dan database.
 
 ---
 
-## Catatan
+## Fitur backend
 
-- Gambar resep berupa ilustrasi SVG buatan sendiri.
-- Login belum ada di frontend. Login admin akan dibuat di sisi backend.
-- Rujukan: Marcotte, E. (2010). Responsive web design. A List Apart.
+- **Login admin (simulasi):** validasi jQuery (wajib diisi, minimal 4 karakter untuk username dan 6 untuk kata sandi). Akun demo: `admin` / `admin123`. Sesi disimpan di sessionStorage dan hilang saat tab ditutup.
+- **Responsive:** sidebar berubah menjadi menu geser dengan tombol Menu di layar sempit (media query 900px), tabel berubah menjadi daftar kartu di HP.
+- **Ajax:** menu sidebar memuat `pages/moderasi.html` dan `pages/kategori.html` ke area konten dengan `$.load()` tanpa memuat ulang sidebar. Data awal dibaca dengan `$.getJSON()`. URL memakai hash (`#dashboard`, `#moderasi`, `#kategori`).
+- **Moderasi (2.b):** cari judul atau pengunggah, filter status, tombol Setujui, Tolak (alasan wajib minimal 10 karakter), Hapus (dengan konfirmasi), dan Detail (bahan dan langkah). Setiap perubahan status langsung memperbarui kartu dashboard, bar komposisi, dan lencana "Menunggu" di sidebar. Ini fitur simulasinya.
+- **Kategori (2.c):** validasi nama (wajib, 3-30 karakter, hanya huruf, tidak boleh duplikat tanpa membedakan huruf besar kecil), deskripsi (10-120 karakter), dan warna label (wajib pilih). Kategori yang masih dipakai resep tidak bisa dihapus.
+
+## Penyimpanan lokal
+
+Perubahan admin disimpan di localStorage (kunci `dapuradmin_state`), jadi hanya ada di browser yang dipakai. Tombol "Kembalikan data demo" di Dashboard menghapusnya dan memuat ulang data dari JSON.
+
+## Cara menjalankan backend
+
+Ajax tidak bisa jalan jika `index.html` dibuka langsung (`file://`). Pakai salah satu:
+
+1. Ekstensi **Live Server** di VS Code (klik kanan `index.html`, Open with Live Server), atau
+2. Dari folder ini jalankan `python -m http.server 8000`, lalu buka `http://localhost:8000`, atau
+3. GitHub Pages (semua fitur tetap berjalan karena tidak butuh PHP).
