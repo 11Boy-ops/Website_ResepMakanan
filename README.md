@@ -9,8 +9,8 @@ Repository ini dikerjakan oleh **dua orang** dan berisi dua bagian:
 
 | Bagian | Isi | Status |
 |--------|-----|--------|
-| **Frontend** | Halaman untuk pengunjung: beranda, katalog resep, form unggah resep | Selesai (lihat bagian Frontend) |
-| **Backend / sesi admin** | Server, database, dan halaman admin | Belum ditambahkan (folder `backend/`) |
+| **Frontend** | Halaman untuk pengunjung: beranda, katalog resep, form unggah resep | Selesai (folder `frontend/`) |
+| **Backend / sesi admin** | Server, database, dan halaman admin | Selesai (folder `backend/`) |
 
 ## Tim
 
@@ -30,8 +30,8 @@ Website_ResepMakanan/
 │   ├── js/
 │   ├── data/
 │   └── images/
-├── backend/          [akan ditambahkan] server dan sesi admin
-└── README.md         dokumen ini (dipakai bersama)
+├── backend/          server dan sesi admin
+└── README.md         dokumen ini
 ```
 
 Aturan agar tidak bentrok: masing-masing hanya mengubah folder bagiannya sendiri (`frontend/` atau `backend/`). Perubahan di `README.md` dan di bagian orang lain didiskusikan dulu.
