@@ -24,15 +24,17 @@ Repository ini dikerjakan oleh **dua orang** dan berisi tiga bagian yang kini su
 
 Situs sekarang membutuhkan PHP dan MySQL, jadi tidak bisa lagi dibuka lewat `file://`, Live Server, atau GitHub Pages.
 
-1. Pindahkan folder proyek ini ke `C:\xampp\htdocs\` (nama folder bebas, contoh di bawah memakai `Website_ResepMakanan`).
+1. Pindahkan folder proyek ini ke `C:\xampp\htdocs\` (nama folder bebas, contoh di bawah memakai `Website_ResepMakanan`). Jika folder berganti nama (misalnya `Website_ResepMakanan-main` dari ZIP GitHub), sesuaikan nama folder pada alamat di langkah 4.
 2. Buka XAMPP Control Panel, nyalakan **Apache** dan **MySQL**.
 3. Buka `http://localhost/phpmyadmin`, pilih tab **Import**, pilih file `database/resepkita.sql`, klik **Import**. Database `resepkita` dan data contohnya terbentuk otomatis. Mengimpor ulang mengembalikan semua data ke kondisi awal.
 4. Buka situs:
    - Website: `http://localhost/Website_ResepMakanan/frontend/`
    - Panel admin: `http://localhost/Website_ResepMakanan/backend/`
-5. Jika MySQL Anda memakai user atau kata sandi lain, ubah `backend/config/database.php`.
+5. Jika MySQL Anda memakai user atau kata sandi lain, ubah `backend/config/database.php`. Jangan commit kata sandi MySQL asli ke GitHub: kembalikan `database.php` ke pengaturan bawaan XAMPP sebelum commit.
 
 Frontend dan backend harus berada di domain yang sama (seperti langkah di atas) agar sesi login terbaca oleh keduanya.
+
+Foto yang diunggah saat testing tidak ikut ke GitHub (lihat `.gitignore`). Foto resep bawaan (`.svg`) dan data contoh tetap ikut, jadi proyek langsung bisa dijalankan setelah impor `resepkita.sql`.
 
 ### Akun demo
 
@@ -71,7 +73,7 @@ Website_ResepMakanan/
 │   │   ├── my_recipes.php  favorites.php  reviews.php  profile.php
 │   │   └── admin/                stats, recipes, categories, users, reviews (khusus admin)
 │   ├── config/database.php       pengaturan koneksi MySQL
-│   └── uploads/                  foto resep dan profil
+│   └── uploads/                  foto resep dan profil (foto unggahan tidak ikut Git)
 ├── .gitignore                    daftar file yang tidak ikut ke GitHub (foto hasil unggahan)
 └── README.md
 ```
@@ -133,7 +135,7 @@ Dikerjakan oleh Wahyu Adi Pratama (NIM 25091397067). Seluruh file ada di folder 
 | 2.b | Katalog resep: pencarian, filter, urutkan, detail resep, kalkulator porsi, favorit, rating dan ulasan |
 | 2.c | Form unggah resep (baru dan ubah) dengan validasi jQuery |
 
-Tambahan setelah terhubung ke database: jendela login/daftar, halaman Resep Saya, Favorit, dan Profil.
+Pengembangan lanjutan setelah terhubung ke database MySQL: jendela login/daftar, halaman Resep Saya (status moderasi, ubah, hapus), Favorit, dan Profil.
 
 ## Struktur file frontend
 
@@ -189,4 +191,4 @@ Dikerjakan oleh Achmad Mohammad Rivaldi (NIM 25091397061). Folder `backend/`; de
 | 2.b | Moderasi resep: cari, filter status, setujui, tolak dengan alasan, hapus, detail resep |
 | 2.c | Form kelola kategori resep dengan validasi jQuery, plus daftar kategori (ubah dan hapus) |
 
-Tambahan setelah terhubung ke database: API PHP, kelola pengguna, dan kelola ulasan.
+Pengembangan lanjutan setelah terhubung ke database MySQL: API PHP (folder `backend/api/`), halaman Kelola Pengguna (ubah peran dan hapus akun), dan halaman Kelola Ulasan (hapus ulasan yang tidak pantas).
