@@ -74,6 +74,7 @@ Website_ResepMakanan/
 │   │   └── admin/                stats, recipes, categories, users, reviews (khusus admin)
 │   ├── config/database.php       pengaturan koneksi MySQL
 │   └── uploads/                  foto resep dan profil (foto unggahan tidak ikut Git)
+├── .gitattributes                pengaturan GitHub agar file .sql tampil di statistik bahasa
 ├── .gitignore                    daftar file yang tidak ikut ke GitHub (foto hasil unggahan)
 └── README.md
 ```
