@@ -57,11 +57,21 @@ Website_ResepMakanan/
 ├── database/
 │   └── resepkita.sql             skema 8 tabel + data awal
 ├── frontend/                     halaman pengunjung dan anggota (HTML, CSS, jQuery)
+│   ├── index.html
+│   ├── pages/                    katalog, unggah, saya, favorit, profil (dimuat dengan Ajax)
+│   ├── css/  images/
+│   └── js/                       config, utils, api, auth, catalog, recipe-modal, upload-form, account, main
 ├── backend/
 │   ├── index.html                panel admin (Dapur Admin)
+│   ├── pages/  css/  js/         moderasi, kategori, pengguna, ulasan
 │   ├── api/                      endpoint PHP (JSON)
+│   │   ├── bootstrap.php         session, koneksi PDO, helper, validasi unggahan
+│   │   ├── recipe_lib.php        query dan validasi resep
+│   │   ├── auth.php  categories.php  recipes.php  recipe.php
+│   │   ├── my_recipes.php  favorites.php  reviews.php  profile.php
+│   │   └── admin/                stats, recipes, categories, users, reviews (khusus admin)
 │   ├── config/database.php       pengaturan koneksi MySQL
-│   └── uploads/                  foto resep dan profil (foto unggahan tidak ikut Git)
+│   └── uploads/                  foto resep dan profil
 ├── .gitignore                    daftar file yang tidak ikut ke GitHub (foto hasil unggahan)
 └── README.md
 ```
