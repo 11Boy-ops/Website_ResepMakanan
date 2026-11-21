@@ -36,6 +36,7 @@ a{color:inherit}.muted{color:var(--mut)}.right{text-align:right;margin-top:12px}
 .badge{background:var(--gold);color:var(--navy);font-weight:700;font-size:.8rem;min-width:24px;text-align:center;padding:0 7px;border-radius:3px}
 .out{margin:16px 20px;padding:9px;background:none;border:1px solid #4A6580;color:#fff;border-radius:4px;cursor:pointer;font:inherit}
 .out:hover{background:var(--navy2)}
+a.out{display:block;text-align:center;text-decoration:none}
 .col{flex:1;min-width:0;display:flex;flex-direction:column}
 .topbar{display:flex;align-items:center;gap:14px;background:#fff;padding:0 28px;min-height:60px;border-bottom:1px solid var(--line)}
 .topbar h1{font-size:1.25rem;margin:0;flex:1}.who{color:var(--mut);font-size:.9rem}
@@ -45,7 +46,7 @@ footer{padding:16px 28px;color:var(--mut);font-size:.88rem;border-top:1px solid 
 #scrim{display:none}
 
 /* dashboard */
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:16px;margin-bottom:20px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:16px;margin-bottom:20px}
 .stat{background:#fff;border:1px solid var(--line);border-top:4px solid var(--navy);border-radius:4px;padding:14px 18px}
 .stat span{display:block;color:var(--mut);font-size:.9rem}.stat b{font-size:2rem;line-height:1.2}
 .stat.wait{border-top-color:var(--gold)}.stat.ok{border-top-color:var(--ok)}.stat.no{border-top-color:var(--bad)}
@@ -58,7 +59,9 @@ footer{padding:16px 28px;color:var(--mut);font-size:.88rem;border-top:1px solid 
 .recent li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line)}
 .recent li:first-child{border-top:0}.recent small{display:block;color:var(--mut)}
 .pill{display:inline-block;padding:1px 10px;border-radius:3px;font-size:.82rem;font-weight:600;white-space:nowrap}
-.pill.menunggu{background:#FFF3CC;color:var(--warn)}.pill.disetujui{background:#DDF3E8;color:var(--ok)}.pill.ditolak{background:#FBE3E0;color:var(--bad)}
+.pill.pending{background:#FFF3CC;color:var(--warn)}.pill.disetujui{background:#DDF3E8;color:var(--ok)}.pill.ditolak{background:#FBE3E0;color:var(--bad)}
+.pill.admin{background:#E3ECF7;color:#2F6DB5}.pill.member{background:#EDF1F4;color:var(--mut)}
+.star{color:#B7791F;white-space:nowrap}
 
 /* moderasi + tabel */
 .toolbar{display:flex;flex-wrap:wrap;gap:14px;align-items:flex-end;margin-bottom:16px}
@@ -78,6 +81,7 @@ tr:last-child td{border-bottom:0}.act{white-space:nowrap}.act .btn{margin:2px 0}
 /* form */
 .split{display:grid;grid-template-columns:minmax(280px,380px) 1fr;gap:20px;align-items:start}
 .split .panel{margin:0}
+#ktable td:first-child{white-space:nowrap}
 .fg{margin:0 0 14px;border:0;padding:0}.fg label,.fg legend{display:block;font-weight:600;margin-bottom:4px;padding:0}
 input:not([type=radio]),textarea,select{width:100%;padding:9px 12px;border:1px solid #AEB9C5;border-radius:4px;font:inherit;background:#fff;color:var(--ink)}
 .invalid{border-color:var(--bad)!important;background:#FFF8F7}

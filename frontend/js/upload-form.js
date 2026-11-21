@@ -1,49 +1,82 @@
 /**
- * Halaman Unggah Resep (item 2.c): baris bahan dan langkah dinamis,
- * validasi jQuery sebelum submit, lalu penyimpanan resep ke localStorage.
+ * Halaman Unggah Resep (item 2.c): baris bahan dan langkah dinamis, validasi jQuery
+ * sebelum submit, lalu pengiriman resep beserta foto ke server (api/recipe.php).
+ * Resep baru berstatus "pending" sampai disetujui admin. Alamat #unggah/ID membuka mode ubah resep.
  */
 (function (app) {
   'use strict';
 
   var utils = app.utils;
-  var storage = app.storage;
   var rules = app.config.validation;
-  var photoSettings = app.config.photoStorage;
-  var PHOTO_FAILED_MESSAGE = 'Foto tidak bisa diproses. Coba pilih foto lain.';
-  var STORAGE_FULL_MESSAGE = 'Resep gagal disimpan karena penyimpanan browser penuh atau dinonaktifkan (mode privat). Coba foto yang lebih kecil.';
+  var editingId = 0;   // 0 = resep baru, selain itu id resep yang sedang diubah
 
   /* ---------- Baris bahan dan langkah ---------- */
 
-  function buildIngredientRow() {
+  function buildIngredientRow(name, quantity) {
     return '<div class="row">' +
-      '<input name="ingredient_name[]" placeholder="Nama bahan" aria-label="Nama bahan">' +
-      '<input name="quantity[]" placeholder="Takaran, mis. 2 sdm" aria-label="Takaran">' +
+      '<input name="ingredient_name[]" placeholder="Nama bahan" aria-label="Nama bahan" value="' + utils.escapeHtml(name) + '">' +
+      '<input name="quantity[]" placeholder="Takaran, mis. 2 sdm" aria-label="Takaran" value="' + utils.escapeHtml(quantity) + '">' +
       '<button type="button" class="del" aria-label="Hapus bahan">×</button></div>';
   }
 
-  function buildStepRow() {
+  function buildStepRow(text) {
     return '<div class="row">' +
-      '<textarea name="instruction[]" rows="2" placeholder="Tulis langkah memasak" aria-label="Langkah"></textarea>' +
+      '<textarea name="instruction[]" rows="2" placeholder="Tulis langkah memasak" aria-label="Langkah">' + utils.escapeHtml(text) + '</textarea>' +
       '<button type="button" class="del" aria-label="Hapus langkah">×</button></div>';
   }
 
   function resetRows() {
-    $('#listB').html(buildIngredientRow());
-    $('#listL').html(buildStepRow());
+    $('#listB').html(buildIngredientRow('', ''));
+    $('#listL').html(buildStepRow(''));
   }
 
   function addRow(listSelector, buildRow) {
     var $list = $(listSelector);
-    if ($list.children().length < rules.maxRowsPerList) { $list.append(buildRow()); }
+    if ($list.children().length < rules.maxRowsPerList) { $list.append(buildRow('', '')); }
   }
 
-  /** Dipanggil setiap kali halaman unggah selesai dimuat lewat Ajax. */
-  function init() {
-    var options = app.data.categories.map(function (category) {
-      return '<option value="' + category.id + '">' + category.name + '</option>';
-    });
-    $('#category_id').append(options.join(''));
+  /* ---------- Mode ubah resep ---------- */
+
+  function showMessage(type, text) {
+    $('#hasil').attr('class', 'note ' + (type === 'success' ? 'ok' : 'bad')).text(text).prop('hidden', false);
+  }
+
+  function fillForm(recipe) {
+    $('#title').val(recipe.title);
+    $('#category_id').val(recipe.categoryId);
+    $('#difficulty').val(recipe.difficulty);
+    $('#description').val(recipe.description);
+    $('#servings').val(recipe.servings);
+    $('#cook_time').val(recipe.cookTime);
+    $('#prev').attr('src', recipe.image).prop('hidden', false);
+    $('#listB').html(recipe.ingredients.map(function (item) { return buildIngredientRow(item.name, item.text); }).join(''));
+    $('#listL').html(recipe.steps.map(buildStepRow).join(''));
+  }
+
+  function enterEditMode(recipeId) {
+    $('#formTitle').text('Ubah Resep');
+    $('#formHint').text('Setelah disimpan, resep kembali berstatus menunggu dan akan diperiksa admin lagi sebelum tampil di Katalog.');
+    $('#photoLabel').text('Foto utama (kosongkan jika tidak ingin mengganti; JPG, PNG, atau WEBP, maks. 2 MB)');
+    $('#kirim').text('Simpan Perubahan');
+
+    app.api.get('recipe.php', { id: recipeId })
+      .done(function (response) {
+        var recipe = utils.normalizeRecipe(response.recipe);
+        if (!recipe.isOwner) { $('#formResep').prop('hidden', true); showMessage('error', 'Resep ini bukan milikmu.'); return; }
+        editingId = recipe.id;
+        fillForm(recipe);
+      })
+      .fail(function (error) { $('#formResep').prop('hidden', true); showMessage('error', error.message); });
+  }
+
+  /** Dipanggil setiap kali halaman unggah selesai dimuat lewat Ajax (dan pengguna sudah login). */
+  function init(recipeId) {
+    editingId = 0;
+    $('#category_id').append(app.data.categories.map(function (category) {
+      return '<option value="' + category.id + '">' + utils.escapeHtml(category.name) + '</option>';
+    }).join(''));
     resetRows();
+    if (recipeId) { enterEditMode(+recipeId); }
   }
 
   /* ---------- Validasi ---------- */
@@ -55,6 +88,7 @@
   function clearErrors() {
     $('#formResep .invalid').removeClass('invalid');
     $('#formResep .err').text('');
+    $('#hasil').prop('hidden', true);
   }
 
   /** Menandai field salah dan menampilkan pesannya. Selalu mengembalikan false. */
@@ -80,10 +114,11 @@
     return (value >= range.min && value <= range.max) || markInvalid($field, message);
   }
 
+  /** Foto wajib untuk resep baru; saat mengubah resep, foto boleh dikosongkan (tetap memakai foto lama). */
   function validatePhoto() {
     var $field = getField('photo');
     var file = $field[0].files[0];
-    if (!file) { return markInvalid($field, 'Pilih foto resep.'); }
+    if (!file) { return editingId ? true : markInvalid($field, 'Pilih foto resep.'); }
     if (rules.photoAllowedTypes.indexOf(file.type) < 0) {
       return markInvalid($field, 'Format foto harus JPG, PNG, atau WEBP.');
     }
@@ -141,105 +176,33 @@
     return isValid;
   }
 
-  /* ---------- Foto ---------- */
+  /* ---------- Pengiriman ke server ---------- */
 
-  /** Menggambar ulang foto ke canvas dengan sisi terpanjang dibatasi, lalu mengubahnya ke data URL JPEG. */
-  function shrinkImage(image) {
-    var scale = Math.min(1, photoSettings.maxDimension / Math.max(image.width, image.height));
-    var canvas = document.createElement('canvas');
-    canvas.width = Math.max(1, Math.round(image.width * scale));
-    canvas.height = Math.max(1, Math.round(image.height * scale));
-
-    var context = canvas.getContext('2d');
-    context.fillStyle = '#fff';   // latar putih agar PNG transparan tidak menjadi hitam di JPEG
-    context.fillRect(0, 0, canvas.width, canvas.height);
-    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    return canvas.toDataURL('image/jpeg', photoSettings.jpegQuality);
-  }
-
-  /**
-   * Foto asli (maks. 2 MB) terlalu besar untuk localStorage, jadi diperkecil dulu.
-   * Mengembalikan promise yang berisi data URL.
-   */
-  function readPhoto(file) {
-    var result = $.Deferred();
-    var reader = new FileReader();
-
-    reader.onload = function (event) {
-      var image = new Image();
-      image.onload = function () {
-        try { result.resolve(shrinkImage(image)); } catch (error) { result.reject(); }
-      };
-      image.onerror = function () { result.reject(); };
-      image.src = event.target.result;
-    };
-    reader.onerror = function () { result.reject(); };
-    reader.readAsDataURL(file);
-
-    return result.promise();
-  }
-
-  /* ---------- Penyimpanan lokal ---------- */
-
-  /** Id unik berbasis waktu, jauh di atas id resep bawaan (1, 2, 3, ...). */
-  function generateRecipeId() {
-    return Date.now();
-  }
-
-  /** Mengumpulkan isi form menjadi objek resep dengan struktur yang sama seperti data/recipes.json. */
-  function buildRecipe(photoDataUrl) {
-    var ingredients = $('#listB .row').map(function () {
-      var $inputs = $(this).find('input');
-      var amount = utils.parseQuantity($inputs.eq(1).val());
-      return { name: $.trim($inputs.eq(0).val()), quantity: amount.quantity, unit: amount.unit };
-    }).get();
-
-    var steps = $('#listL textarea').map(function () {
-      return $.trim(this.value);
-    }).get();
-
-    return {
-      id: generateRecipeId(),
-      title: $.trim(getField('title').val()),
-      categoryId: +getField('category_id').val(),
-      image: photoDataUrl,
-      cookTime: +getField('cook_time').val(),
-      difficulty: getField('difficulty').val(),
-      servings: +getField('servings').val(),
-      rating: 0,
-      description: $.trim(getField('description').val()),
-      ingredients: ingredients,
-      steps: steps
-    };
-  }
-
-  function showMessage(type, text) {
-    $('#hasil').attr('class', 'note ' + (type === 'success' ? 'ok' : 'bad')).text(text).prop('hidden', false);
-  }
-
-  function resetForm(form) {
-    form.reset();
-    $('#prev').prop('hidden', true);
-    resetRows();
+  /** Galat dari validasi server ditampilkan di field yang sama dengan validasi jQuery. */
+  function showServerErrors(error) {
+    $.each(error.errors || {}, function (field, message) {
+      if (field === 'ingredients') { $('#gB .err').text(message); }
+      else if (field === 'steps') { $('#gL .err').text(message); }
+      else { markInvalid(getField(field), message); }
+    });
+    showMessage('error', error.message);
   }
 
   function saveRecipe(form) {
     var $button = $('#kirim').prop('disabled', true).text('Menyimpan...');
-    var file = getField('photo')[0].files[0];
+    var formData = new FormData(form);
+    if (editingId) { formData.append('id', editingId); }
 
-    readPhoto(file)
-      .done(function (photoDataUrl) {
-        var recipe = buildRecipe(photoDataUrl);
-        if (!storage.saveUserRecipe(recipe)) {
-          showMessage('error', STORAGE_FULL_MESSAGE);
-          return;
-        }
-        app.data.recipes.push(recipe);   // langsung tampil di katalog tanpa memuat ulang
-        showMessage('success', 'Resep berhasil disimpan di browser ini dan sudah tampil di Katalog Resep.');
-        resetForm(form);
+    app.api.upload('recipe.php', formData)
+      .done(function (response) {
+        app.flash = response.message;
+        location.hash = '#saya';   // sesuai activity diagram: pengguna melihat status di Resep Saya
       })
-      .fail(function () { showMessage('error', PHOTO_FAILED_MESSAGE); })
-      .always(function () { $button.prop('disabled', false).text('Simpan Resep'); });
+      .fail(function (error) {
+        if (error.status === 401) { app.router.refresh(); return; }
+        showServerErrors(error);
+      })
+      .always(function () { $button.prop('disabled', false).text(editingId ? 'Simpan Perubahan' : 'Simpan Resep'); });
   }
 
   /* ---------- Event (delegasi, karena halaman dimuat dinamis) ---------- */

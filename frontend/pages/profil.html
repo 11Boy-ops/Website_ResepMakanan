@@ -1,0 +1,42 @@
+<section class="formbox">
+  <h2>Profil Saya</h2>
+  <div class="pbox">
+    <img id="pAvatar" class="avatar" src="images/logo.svg" alt="Foto profil">
+    <div><b id="pUsername"></b><p id="pStats" class="muted"></p></div>
+  </div>
+
+  <form id="formProfil" novalidate>
+    <div class="fg">
+      <label for="pName">Nama lengkap</label>
+      <input id="pName" name="full_name" maxlength="100" autocomplete="name">
+      <span class="err"></span>
+    </div>
+    <div class="fg">
+      <label for="pEmail">Email</label>
+      <input id="pEmail" name="email" type="email" maxlength="100" autocomplete="email">
+      <span class="err"></span>
+    </div>
+    <div class="fg">
+      <label for="pPhoto">Foto profil (JPG, PNG, atau WEBP, maks. 2 MB)</label>
+      <input id="pPhoto" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+      <span class="err"></span>
+    </div>
+
+    <h3>Ganti kata sandi (opsional)</h3>
+    <div class="two">
+      <div class="fg">
+        <label for="pCurrent">Kata sandi saat ini</label>
+        <input id="pCurrent" name="current_password" type="password" autocomplete="current-password">
+        <span class="err"></span>
+      </div>
+      <div class="fg">
+        <label for="pNew">Kata sandi baru</label>
+        <input id="pNew" name="new_password" type="password" autocomplete="new-password">
+        <span class="err"></span>
+      </div>
+    </div>
+
+    <p id="pHasil" class="note" role="status" hidden></p>
+    <button class="btn" type="submit">Simpan Profil</button>
+  </form>
+</section>

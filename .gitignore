@@ -1,0 +1,4 @@
+backend/uploads/recipes/*
+!backend/uploads/recipes/*.svg
+backend/uploads/profiles/*
+!backend/uploads/profiles/.gitkeep

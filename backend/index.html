@@ -38,7 +38,10 @@
       <a href="#dashboard">Dashboard</a>
       <a href="#moderasi">Moderasi Resep <span id="badge" class="badge" hidden></span></a>
       <a href="#kategori">Kelola Kategori</a>
+      <a href="#pengguna">Kelola Pengguna</a>
+      <a href="#ulasan">Kelola Ulasan</a>
     </nav>
+    <a id="site" class="out" href="../frontend/index.html">Lihat Website</a>
     <button id="logout" class="out" type="button">Keluar</button>
   </aside>
   <div id="scrim"></div>
@@ -46,7 +49,7 @@
     <header class="topbar">
       <button id="burger" type="button" aria-label="Buka menu" aria-expanded="false">Menu</button>
       <h1 id="judul">Dashboard</h1>
-      <span class="who">Admin: Achmad Mohammad Rivaldi</span>
+      <span class="who" id="who"></span>
     </header>
     <main>
       <div id="dash" hidden>
@@ -55,6 +58,7 @@
           <div class="stat wait"><span>Menunggu verifikasi</span><b id="sWait">0</b></div>
           <div class="stat ok"><span>Disetujui</span><b id="sOk">0</b></div>
           <div class="stat no"><span>Ditolak</span><b id="sNo">0</b></div>
+          <div class="stat"><span>Pengguna terdaftar</span><b id="sUsers">0</b></div>
         </div>
         <div class="panel">
           <h2>Komposisi status</h2>
@@ -65,11 +69,10 @@
           <div class="phead"><h2>Resep terbaru dari pengguna</h2><a class="btn sm" href="#moderasi">Buka moderasi</a></div>
           <ul id="recent" class="recent"></ul>
         </div>
-        <p><button id="reset" class="btn ghost sm" type="button">Kembalikan data demo</button></p>
       </div>
       <div id="konten" hidden></div>
     </main>
-    <footer>© 2026 Dapur Admin. Kelompok B10, Achmad Mohammad Rivaldi (25091397061).</footer>
+    <footer>© 2026 Dapur Admin. Kelompok B10.</footer>
   </div>
 </div>
 
@@ -81,11 +84,13 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
-<script src="js/store.js"></script>
+<script src="js/api.js"></script>
 <script src="js/auth.js"></script>
 <script src="js/dashboard.js"></script>
 <script src="js/moderasi.js"></script>
 <script src="js/kategori.js"></script>
+<script src="js/pengguna.js"></script>
+<script src="js/ulasan.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

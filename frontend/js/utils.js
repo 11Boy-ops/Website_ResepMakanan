@@ -1,6 +1,6 @@
 /**
- * Fungsi bantu yang dipakai lintas modul: aman-teks, format angka,
- * pencarian data, alamat gambar, dan pemecah teks takaran.
+ * Fungsi bantu yang dipakai lintas modul: aman-teks, format angka dan tanggal,
+ * pencarian kategori, pemecah teks takaran, dan perapi data resep dari API.
  */
 (function (app) {
   'use strict';
@@ -16,30 +16,25 @@
     return String(+value.toFixed(2));
   }
 
-  function findCategoryName(categoryId) {
-    var category = app.data.categories.filter(function (item) {
-      return item.id == categoryId;
-    })[0];
-    return category ? category.name : '';
+  function formatDate(iso) {
+    if (!iso) { return ''; }
+    return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   }
 
-  function findRecipe(recipeId) {
-    return app.data.recipes.filter(function (recipe) {
-      return recipe.id == recipeId;
-    })[0];
-  }
-
-  /**
-   * Gambar bawaan berupa nama file di folder images/, sedangkan foto dari
-   * form unggah berupa data URL yang disimpan langsung di localStorage.
-   */
-  function resolveImageUrl(image) {
-    return /^data:image\//.test(image) ? image : 'images/' + image;
-  }
-
-  /** Resep yang baru diunggah belum punya rating (0), jadi ditampilkan "Baru". */
+  /** Resep yang belum punya ulasan punya rating 0, jadi ditampilkan "Baru". */
   function formatRatingLabel(rating) {
     return rating > 0 ? String(rating) : 'Baru';
+  }
+
+  function buildStars(rating) {
+    var filled = Math.round(rating);
+    return '★'.repeat(filled) + '☆'.repeat(5 - filled);
+  }
+
+  var STATUS_LABELS = { pending: 'Menunggu persetujuan', disetujui: 'Disetujui', ditolak: 'Ditolak' };
+
+  function formatStatus(status) {
+    return STATUS_LABELS[status] || status;
   }
 
   /* ---------- Takaran ---------- */
@@ -54,7 +49,7 @@
   }
 
   /**
-   * Memecah teks takaran dari form menjadi angka dan satuan agar bisa diskalakan
+   * Memecah teks takaran dari database menjadi angka dan satuan agar bisa diskalakan
    * oleh kalkulator porsi: "2 sdm" menjadi { quantity: 2, unit: 'sdm' } dan
    * "1 1/2 gelas" menjadi { quantity: 1.5, unit: 'gelas' }. Teks tanpa angka di
    * depan ("secukupnya") atau berupa rentang ("2-3 siung") tidak bisa diskalakan,
@@ -70,13 +65,44 @@
     return { quantity: value, unit: match[2] };
   }
 
+  /* ---------- Data resep dari API ---------- */
+
+  /** Mengubah satu resep dari API (snake_case) ke bentuk yang dipakai tampilan (camelCase). */
+  function normalizeRecipe(raw) {
+    return {
+      id: raw.id,
+      title: raw.title,
+      description: raw.description,
+      categoryId: raw.category_id,
+      categoryName: raw.category_name,
+      image: raw.image,
+      cookTime: raw.cook_time,
+      difficulty: raw.difficulty,
+      servings: raw.servings,
+      rating: raw.rating,
+      ratingCount: raw.rating_count,
+      status: raw.status,
+      rejectionNote: raw.rejection_note,
+      author: raw.author,
+      isOwner: !!raw.is_owner,
+      isFavorite: !!raw.is_favorite,
+      steps: raw.steps || [],
+      reviews: raw.reviews || [],
+      ingredients: (raw.ingredients || []).map(function (item) {
+        var amount = parseQuantity(item.quantity);
+        return { name: item.name, quantity: amount.quantity, unit: amount.unit, text: item.quantity };
+      })
+    };
+  }
+
   app.utils = {
     escapeHtml: escapeHtml,
     formatNumber: formatNumber,
-    findCategoryName: findCategoryName,
-    findRecipe: findRecipe,
-    resolveImageUrl: resolveImageUrl,
+    formatDate: formatDate,
     formatRatingLabel: formatRatingLabel,
-    parseQuantity: parseQuantity
+    formatStatus: formatStatus,
+    buildStars: buildStars,
+    parseQuantity: parseQuantity,
+    normalizeRecipe: normalizeRecipe
   };
 })(window.ResepKita);

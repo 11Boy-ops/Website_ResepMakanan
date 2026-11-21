@@ -5,12 +5,13 @@ Website Resep Makanan. UTS Pemrograman Web, D4 Manajemen Informatika, Universita
 - Kelompok: 10 (2025B), proposal "Website Resep Makanan (ResepKita)"
 - Dosen: Ari Kurniawan, S.Kom., M.T.
 
-Repository ini dikerjakan oleh **dua orang** dan berisi dua bagian:
+Repository ini dikerjakan oleh **dua orang** dan berisi tiga bagian yang kini sudah terhubung:
 
-| Bagian | Isi | Status |
+| Bagian | Isi | Folder |
 |--------|-----|--------|
-| **Frontend** | Halaman untuk pengunjung: beranda, katalog resep, form unggah resep | Selesai (folder `frontend/`) |
-| **Backend / sesi admin** | Server, database, dan halaman admin | Selesai (folder `backend/`) |
+| **Frontend** | Halaman pengunjung dan anggota: beranda, katalog, unggah resep, Resep Saya, favorit, profil, login | `frontend/` |
+| **Backend** | API PHP dan panel admin (moderasi, kategori, pengguna, ulasan) | `backend/` |
+| **Database** | Skema MySQL (8 tabel sesuai ERD proposal) dan data awal | `database/resepkita.sql` |
 
 ## Tim
 
@@ -19,93 +20,158 @@ Repository ini dikerjakan oleh **dua orang** dan berisi dua bagian:
 | Wahyu Adi Pratama | 25091397067 | Frontend | `frontend/` |
 | Achmad Mohammad Rivaldi | 25091397061 | Backend dan sesi admin | `backend/` |
 
+## Cara menjalankan (XAMPP)
+
+Situs sekarang membutuhkan PHP dan MySQL, jadi tidak bisa lagi dibuka lewat `file://`, Live Server, atau GitHub Pages.
+
+1. Pindahkan folder proyek ini ke `C:\xampp\htdocs\` (nama folder bebas, contoh di bawah memakai `Website_ResepMakanan`).
+2. Buka XAMPP Control Panel, nyalakan **Apache** dan **MySQL**.
+3. Buka `http://localhost/phpmyadmin`, pilih tab **Import**, pilih file `database/resepkita.sql`, klik **Import**. Database `resepkita` dan data contohnya terbentuk otomatis. Mengimpor ulang mengembalikan semua data ke kondisi awal.
+4. Buka situs:
+   - Website: `http://localhost/Website_ResepMakanan/frontend/`
+   - Panel admin: `http://localhost/Website_ResepMakanan/backend/`
+5. Jika MySQL Anda memakai user atau kata sandi lain, ubah `backend/config/database.php`.
+
+Frontend dan backend harus berada di domain yang sama (seperti langkah di atas) agar sesi login terbaca oleh keduanya.
+
+### Akun demo
+
+| Username | Kata sandi | Peran |
+|----------|------------|-------|
+| `admin` | `admin123` | admin |
+| `user` | `user123` | member |
+
+Akun anggota lain dari data contoh (`siti`, `budi`, `dewi`, `rizky`, `nadia`, `agus`, `lina`, `tamu`, `tim`) memakai kata sandi `user123`. Pengunjung juga bisa mendaftar sendiri lewat tombol Masuk, tab Daftar.
+
+## Alur akses
+
+- **Tanpa login (pengunjung):** boleh melihat beranda, membuka katalog, mencari dan memfilter resep, dan membuka detail resep.
+- **Tombol Masuk** di header membuka jendela login/daftar. Fitur inti (unggah resep, favorit, rating dan ulasan, Resep Saya, profil) meminta login terlebih dahulu.
+- **Role admin** yang login langsung diarahkan ke panel admin (sesuai flowchart proposal). **Role member** tetap di website.
+- Resep yang diunggah berstatus `pending` sampai admin menyetujui atau menolak (disertai alasan). Statusnya bisa dilihat di halaman Resep Saya. Mengubah resep yang sudah disetujui mengembalikannya ke `pending`.
+
 ## Struktur repository
 
 ```
 Website_ResepMakanan/
-├── frontend/         halaman pengunjung (HTML, CSS, JavaScript)
+├── database/
+│   └── resepkita.sql             skema 8 tabel + data awal
+├── frontend/                     halaman pengunjung dan anggota (HTML, CSS, jQuery)
 │   ├── index.html
-│   ├── pages/
-│   ├── css/
-│   ├── js/
-│   ├── data/
-│   └── images/
-├── backend/          server dan sesi admin
-└── README.md         dokumen ini
+│   ├── pages/                    katalog, unggah, saya, favorit, profil (dimuat dengan Ajax)
+│   ├── css/  images/
+│   └── js/                       config, utils, api, auth, catalog, recipe-modal, upload-form, account, main
+├── backend/
+│   ├── index.html                panel admin (Dapur Admin)
+│   ├── pages/  css/  js/         moderasi, kategori, pengguna, ulasan
+│   ├── api/                      endpoint PHP (JSON)
+│   │   ├── bootstrap.php         session, koneksi PDO, helper, validasi unggahan
+│   │   ├── recipe_lib.php        query dan validasi resep
+│   │   ├── auth.php  categories.php  recipes.php  recipe.php
+│   │   ├── my_recipes.php  favorites.php  reviews.php  profile.php
+│   │   └── admin/                stats, recipes, categories, users, reviews (khusus admin)
+│   ├── config/database.php       pengaturan koneksi MySQL
+│   └── uploads/                  foto resep dan profil
+└── README.md
 ```
 
-Aturan agar tidak bentrok: masing-masing hanya mengubah folder bagiannya sendiri (`frontend/` atau `backend/`). Perubahan di `README.md` dan di bagian orang lain didiskusikan dulu.
+## Database
+
+Tabel mengikuti ERD dan Tabel 3.1 sampai 3.8 proposal: `roles`, `users`, `categories`, `recipes`, `recipe_ingredients`, `recipe_steps`, `favorites`, `reviews`.
+
+Catatan penyesuaian:
+
+- `categories` memiliki kolom `description` sesuai gambar ERD (Tabel 3.3 di teks proposal hanya memuat `id` dan `category_name`).
+- `recipes.status` bernilai `pending`, `disetujui`, atau `ditolak`. Admin yang memoderasi dicatat di `approved_by`.
+- `favorites` dan `reviews` memiliki kunci unik (user, resep): satu pengguna hanya punya satu favorit dan satu ulasan per resep. Mengirim ulasan lagi memperbarui ulasan sebelumnya.
+- Rating resep tidak disimpan, melainkan dihitung dari rata-rata `reviews.rating`.
+- Warna titik kategori di panel admin tidak disimpan di database karena tidak ada di ERD, tetapi dibuat dari id kategori.
+
+## API (backend/api)
+
+Semua respons berupa JSON `{ "success": true/false, ... }`. Galat validasi berformat `{ "success": false, "message": "...", "errors": { "field": "pesan" } }`.
+
+| Endpoint | Metode | Akses | Fungsi |
+|----------|--------|-------|--------|
+| `auth.php?action=me\|login\|register\|logout` | GET/POST | publik | sesi, masuk, daftar, keluar |
+| `categories.php` | GET | publik | daftar kategori |
+| `recipes.php` | GET | publik | daftar resep disetujui; parameter `q`, `category_id`, `max_time`, `difficulty`, `sort`, `limit` |
+| `recipe.php?id=N` | GET | publik* | detail resep, bahan, langkah, ulasan (*resep pending hanya untuk pemilik dan admin) |
+| `recipe.php` | POST | login | simpan resep baru atau ubah resep sendiri (multipart, ada foto) |
+| `recipe.php?action=delete` | POST | login | hapus resep sendiri |
+| `my_recipes.php` | GET | login | resep milik sendiri beserta status |
+| `favorites.php` | GET/POST | login | daftar favorit, atau tambah/hapus favorit |
+| `reviews.php` | POST | login | rating dan ulasan |
+| `profile.php` | GET/POST | login | lihat dan ubah profil, foto, kata sandi |
+| `admin/stats.php` | GET | admin | statistik dashboard |
+| `admin/recipes.php` | GET/POST | admin | daftar semua resep; setujui, tolak, hapus |
+| `admin/categories.php` | GET/POST | admin | tambah, ubah, hapus kategori |
+| `admin/users.php` | GET/POST | admin | daftar pengguna; ubah peran, hapus |
+| `admin/reviews.php` | GET/POST | admin | daftar ulasan; hapus |
+
+## Keamanan yang diterapkan
+
+- Kata sandi disimpan sebagai hash (`password_hash`), login memakai `password_verify`, ID session diganti saat login.
+- Seluruh query memakai prepared statement PDO (mencegah SQL injection). Semua teks pengguna di-escape saat ditampilkan (mencegah XSS).
+- Hak akses dicek di server berdasarkan session dan role, bukan hanya disembunyikan di tampilan.
+- Permintaan POST wajib membawa header `X-Requested-With` (ditambahkan otomatis oleh jQuery) dan cookie session memakai `SameSite=Lax`, sebagai perlindungan CSRF.
+- Foto unggahan diperiksa jenis dan isinya (JPG, PNG, WEBP, maksimal 2 MB), diberi nama acak, dan folder `uploads/` dilarang menjalankan skrip PHP lewat `.htaccess`.
+- Jika dipasang di server sungguhan dengan HTTPS, aktifkan juga flag `secure` pada cookie session di `backend/api/bootstrap.php`.
 
 ---
 
 # Frontend
 
-Dikerjakan oleh Wahyu Adi Pratama (NIM 25091397067). Seluruh file frontend berada di folder `frontend/`.
+Dikerjakan oleh Wahyu Adi Pratama (NIM 25091397067). Seluruh file ada di folder `frontend/`.
 
 ## Pembagian pekerjaan (item 2.d)
 
 | Item | Bagian frontend |
 |------|-----------------|
-| 2.a | Layout utama `index.html` (header, hero pencarian, beranda resep pilihan, footer) |
-| 2.b | Katalog resep: pencarian, filter, urutkan, detail resep, kalkulator porsi, favorit |
-| 2.c | Form unggah resep dengan validasi jQuery |
+| 2.a | Layout utama `index.html` (header, tombol Masuk, hero pencarian, beranda resep pilihan, footer) |
+| 2.b | Katalog resep: pencarian, filter, urutkan, detail resep, kalkulator porsi, favorit, rating dan ulasan |
+| 2.c | Form unggah resep (baru dan ubah) dengan validasi jQuery |
 
-Bagian backend dan sesi admin dikerjakan oleh [Nama teman] (lihat bagian Backend di bawah).
+Tambahan setelah terhubung ke database: jendela login/daftar, halaman Resep Saya, Favorit, dan Profil.
 
 ## Struktur file frontend
 
-Path di bawah relatif terhadap folder `frontend/`.
+Path relatif terhadap folder `frontend/`.
 
 ```
-index.html                layout utama (2.a)
-pages/katalog.html        halaman konten (2.b), dimuat dengan Ajax
-pages/unggah.html         halaman form (2.c), dimuat dengan Ajax
+index.html                layout utama + jendela login/daftar
+pages/katalog.html        katalog (2.b), dimuat dengan Ajax
+pages/unggah.html         form unggah/ubah resep (2.c)
+pages/saya.html           Resep Saya: status moderasi, ubah, hapus
+pages/favorit.html        resep favorit
+pages/profil.html         profil pengguna
 css/style.css             gaya dan responsive (media query)
-js/config.js              konfigurasi, aturan validasi, dan state bersama
-js/utils.js               fungsi bantu (escape HTML, format angka, pemecah takaran)
-js/storage.js             penyimpanan localStorage: favorit dan resep buatan pengguna
-js/recipe-modal.js        modal detail resep dan kalkulator porsi
+js/config.js              konfigurasi, aturan validasi, state bersama (app.user, app.data, app.filters)
+js/utils.js               fungsi bantu (escape HTML, format, pemecah takaran, perapi data API)
+js/api.js                 pembungkus Ajax ke backend/api
+js/auth.js                login, daftar, keluar, menu pengguna di header
+js/recipe-modal.js        modal detail, kalkulator porsi, favorit, rating dan ulasan
 js/catalog.js             kartu resep, pencarian, dan filter (2.b)
-js/upload-form.js         baris dinamis, validasi jQuery, dan simpan resep (2.c)
-js/main.js                titik masuk: navigasi hash dan pemuatan halaman Ajax (2.a)
-data/recipes.json         data contoh resep
-images/                   logo dan gambar resep (SVG)
+js/upload-form.js         baris dinamis, validasi jQuery, kirim resep (2.c)
+js/account.js             Resep Saya, Favorit, Profil
+js/main.js                titik masuk: navigasi hash, gate login, pemuatan halaman Ajax (2.a)
+images/                   logo (foto resep kini ada di backend/uploads/recipes)
 ```
-
-Teknologi: HTML, CSS, dan JavaScript dengan jQuery.
 
 ## Fitur frontend
 
-- Responsive: grid fleksibel, gambar fleksibel, media query, dan menu hamburger di layar kecil.
-- Ajax: menu memuat `pages/katalog.html` dan `pages/unggah.html` ke dalam `index.html` memakai `$.load()`. Data resep diambil dengan `$.getJSON()`. URL memakai hash (`#katalog`, `#unggah`) sehingga bisa di-bookmark.
-- Katalog: pencarian judul atau bahan (kolom cari di hero), filter kategori, waktu masak, dan kesulitan, urut rating atau tercepat. Klik kartu membuka detail dengan kalkulator porsi yang mengubah takaran bahan otomatis, serta tombol favorit.
-- Form unggah: validasi jQuery untuk judul, kategori, kesulitan, deskripsi, porsi, waktu, tipe dan ukuran foto, bahan dan takaran, serta langkah. Setelah lolos, resep disimpan di localStorage browser dan langsung tampil di Katalog Resep dengan rating "Baru".
-- Takaran bahan yang diketik pengguna (mis. `2 sdm`, `1 1/2 gelas`) dipecah menjadi angka dan satuan sehingga ikut berubah saat porsi diubah. Takaran tanpa angka (`secukupnya`) atau berupa rentang (`2-3 siung`) ditampilkan apa adanya.
-
-## Penyimpanan lokal
-
-Untuk saat ini frontend berjalan sendiri tanpa backend:
-
-- Resep bawaan dibaca dari `data/recipes.json`. Resep yang diunggah dan daftar favorit disimpan di localStorage (kunci `resepkita_user_recipes` dan `resepkita_favorites`).
-- Data hanya ada di browser dan perangkat yang dipakai. Menghapus data situs atau memakai mode privat menghapus resep yang pernah diunggah.
-- Foto diperkecil (sisi terpanjang 800 piksel, JPEG) sebelum disimpan karena batas localStorage sekitar 5 MB. Jika penyimpanan penuh, form menampilkan pesan dan isian tidak dihapus.
-
-Setelah backend selesai, bagian ini dapat diganti dengan pemanggilan API. Rencana integrasinya dicatat di bagian Backend.
-
-## Cara menjalankan frontend
-
-Ajax tidak bisa jalan jika `index.html` dibuka langsung (`file://`). Pakai server statis apa saja, misalnya:
-
-1. Ekstensi **Live Server** di VS Code (buka folder repository, klik kanan `frontend/index.html`, Open with Live Server), atau
-2. Ekstrak atau pindahkan folder proyek ini ke dalam direktori htdocs pada instalasi XAMPP (biasanya terletak di C:\xampp\htdocs\). Nyalakan modul Apache melalui XAMPP Control Panel, lalu buka peramban (browser) dan akses http://localhost/nama_folder_proyek/frontend/ (sesuaikan dengan nama folder Anda), atau
-3. Hosting statis seperti GitHub Pages. Frontend saat ini tidak butuh PHP sehingga semua fiturnya, termasuk form unggah, berjalan di hosting statis. Karena `index.html` ada di dalam `frontend/`, arahkan hosting ke folder tersebut (atau buka alamat berakhiran `/frontend/`).
+- Responsive: grid fleksibel, gambar fleksibel, media query, menu hamburger (termasuk menu pengguna) di layar kecil.
+- Ajax: halaman memuat dengan `$.load()` dan data diambil dari API dengan `$.ajax()`. URL memakai hash (`#katalog`, `#unggah`, `#saya`, `#favorit`, `#profil`, serta `#unggah/ID` untuk mengubah resep).
+- Pencarian dan filter dijalankan oleh database (judul atau bahan, kategori, waktu masak, kesulitan, urutan). Mengetik di kolom cari menunggu 300 ms sebelum meminta data ke server.
+- Form unggah: validasi jQuery di browser, lalu divalidasi ulang oleh server. Foto dikirim sebagai file (FormData).
+- Takaran bahan (`2 sdm`, `1 1/2 gelas`) dipecah menjadi angka dan satuan sehingga ikut berubah saat porsi diubah. Takaran tanpa angka (`secukupnya`) ditampilkan apa adanya.
 
 ## Konvensi penulisan JavaScript (frontend)
 
-- Satu file satu tanggung jawab, dimuat berurutan di `index.html` (config, utils, storage, modul fitur, main).
+- Satu file satu tanggung jawab, dimuat berurutan di `index.html` (config, utils, api, auth, modul fitur, main).
 - Tiap modul dibungkus IIFE dengan `'use strict'` dan menerima namespace `window.ResepKita` sebagai `app`.
-- Konfigurasi, aturan validasi, dan state bersama dikumpulkan di `config.js`, bukan ditulis ulang di tiap modul.
-- Nama fungsi dan variabel deskriptif (`getVisibleRecipes`, `validateMinLength`), fungsi kecil dengan satu tugas.
+- Konfigurasi, aturan validasi, dan state bersama dikumpulkan di `config.js`.
+- Nama fungsi dan variabel deskriptif, fungsi kecil dengan satu tugas.
 - Komentar pembuka di setiap file dan pemisah bagian `/* ---------- ... ---------- */`.
 - Event pada halaman yang dimuat lewat Ajax memakai delegasi `$(document).on(...)`.
 - Setiap modul hanya membuka fungsi yang dipakai modul lain lewat `app.namaModul = { ... }`.
@@ -114,55 +180,12 @@ Ajax tidak bisa jalan jika `index.html` dibuka langsung (`file://`). Pakai serve
 
 # Backend dan sesi admin
 
-Dikerjakan oleh Achmad Mohammad Rivaldi (NIM 25091397061). Folder ada di `backend/`, dan bagian di bawah diisi oleh pemilik backend.
+Dikerjakan oleh Achmad Mohammad Rivaldi (NIM 25091397061). Folder `backend/`; detail panel admin ada di `backend/README.md`.
 
 | Item | Bagian (modul admin) |
 |------|---------------------------|
-| 2.a | Layout utama `index.html`: login admin simulasi (satu kartu di tengah), sidebar, topbar, dashboard (kartu statistik, komposisi status, resep terbaru) |
+| 2.a | Layout utama `index.html`: login admin, sidebar, topbar, dashboard (kartu statistik, komposisi status, resep terbaru) |
 | 2.b | Moderasi resep: cari, filter status, setujui, tolak dengan alasan, hapus, detail resep |
 | 2.c | Form kelola kategori resep dengan validasi jQuery, plus daftar kategori (ubah dan hapus) |
 
-Wireframe dasar mengikuti proposal kelompok. Konten, fitur, dan tampilan (palet biru tua-teal, font Public Sans, sidebar, komponen kotak) dibuat sendiri dan berbeda dari modul pengguna.
-
-## Struktur file
-
-```
-index.html              layout utama (2.a): login, sidebar, dashboard
-pages/moderasi.html     konten moderasi (2.b), dimuat dengan Ajax
-pages/kategori.html     form kategori (2.c), dimuat dengan Ajax
-css/admin.css           semua gaya dan media query (tanpa framework CSS)
-js/config.js            konfigurasi, aturan validasi, state bersama
-js/utils.js             escape HTML, format tanggal, modal, toast
-js/store.js             data awal dari JSON + penyimpanan localStorage
-js/auth.js              validasi dan login simulasi
-js/dashboard.js         kartu statistik dan resep terbaru
-js/moderasi.js          fitur 2.b
-js/kategori.js          fitur 2.c
-js/main.js              navigasi hash dan pemuatan halaman Ajax
-data/resep-masuk.json   data contoh resep dan kategori
-images/                 logo (SVG)
-```
-
-Teknologi: HTML, CSS, JavaScript, jQuery 3.7.1 (CDN). Tanpa Bootstrap, tanpa backend dan database.
-
----
-
-## Fitur backend
-
-- **Login admin (simulasi):** validasi jQuery (wajib diisi, minimal 4 karakter untuk username dan 6 untuk kata sandi). Akun demo: `admin` / `admin123`. Sesi disimpan di sessionStorage dan hilang saat tab ditutup.
-- **Responsive:** sidebar berubah menjadi menu geser dengan tombol Menu di layar sempit (media query 900px), tabel berubah menjadi daftar kartu di HP.
-- **Ajax:** menu sidebar memuat `pages/moderasi.html` dan `pages/kategori.html` ke area konten dengan `$.load()` tanpa memuat ulang sidebar. Data awal dibaca dengan `$.getJSON()`. URL memakai hash (`#dashboard`, `#moderasi`, `#kategori`).
-- **Moderasi (2.b):** cari judul atau pengunggah, filter status, tombol Setujui, Tolak (alasan wajib minimal 10 karakter), Hapus (dengan konfirmasi), dan Detail (bahan dan langkah). Setiap perubahan status langsung memperbarui kartu dashboard, bar komposisi, dan lencana "Menunggu" di sidebar. Ini fitur simulasinya.
-- **Kategori (2.c):** validasi nama (wajib, 3-30 karakter, hanya huruf, tidak boleh duplikat tanpa membedakan huruf besar kecil), deskripsi (10-120 karakter), dan warna label (wajib pilih). Kategori yang masih dipakai resep tidak bisa dihapus.
-
-## Penyimpanan lokal
-
-Perubahan admin disimpan di localStorage (kunci `dapuradmin_state`), jadi hanya ada di browser yang dipakai. Tombol "Kembalikan data demo" di Dashboard menghapusnya dan memuat ulang data dari JSON.
-
-## Cara menjalankan backend
-
-Ajax tidak bisa jalan jika `index.html` dibuka langsung (`file://`). Pakai salah satu:
-
-1. Ekstensi **Live Server** di VS Code (klik kanan `index.html`, Open with Live Server), atau
-2. Dari folder ini jalankan `python -m http.server 8000`, lalu buka `http://localhost:8000`, atau
-3. GitHub Pages (semua fitur tetap berjalan karena tidak butuh PHP).
+Tambahan setelah terhubung ke database: API PHP, kelola pengguna, dan kelola ulasan.

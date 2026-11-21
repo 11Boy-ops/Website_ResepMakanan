@@ -1,18 +1,21 @@
 /**
  * Halaman Katalog Resep (item 2.b): kartu resep, pencarian, filter, dan urutan.
- * Dipakai juga oleh beranda untuk menampilkan kartu resep pilihan.
+ * Pencarian dan penyaringan dikerjakan database lewat api/recipes.php.
+ * Dipakai juga oleh beranda dan halaman favorit untuk menampilkan kartu resep.
  */
 (function (app) {
   'use strict';
 
   var utils = app.utils;
   var filters = app.filters;
+  var EMPTY_MESSAGE = 'Tidak ada resep yang cocok. Ubah filter atau kata kunci pencarian.';
+  var latestRequest = 0;   // penanda agar hasil permintaan lama tidak menimpa yang terbaru
 
   function renderCard(recipe) {
     return '<article class="card" tabindex="0" data-id="' + recipe.id + '">' +
-      '<img src="' + utils.escapeHtml(utils.resolveImageUrl(recipe.image)) + '" alt="' + utils.escapeHtml(recipe.title) + '">' +
+      '<img src="' + utils.escapeHtml(recipe.image) + '" alt="' + utils.escapeHtml(recipe.title) + '">' +
       '<div class="cb">' +
-        '<span class="tag">' + utils.findCategoryName(recipe.categoryId) + '</span>' +
+        '<span class="tag">' + utils.escapeHtml(recipe.categoryName) + '</span>' +
         '<h3>' + utils.escapeHtml(recipe.title) + '</h3>' +
         '<p class="meta">' +
           '<span>⏱ ' + recipe.cookTime + ' menit</span>' +
@@ -22,44 +25,49 @@
       '</div></article>';
   }
 
-  /* ---------- Penyaringan ---------- */
+  /* ---------- Pengambilan data ---------- */
 
-  function matchesKeyword(recipe, keyword) {
-    if (!keyword) { return true; }
-    var ingredientNames = recipe.ingredients.map(function (item) { return item.name; }).join(' ');
-    return (recipe.title + ' ' + ingredientNames).toLowerCase().indexOf(keyword) > -1;
+  function buildParams() {
+    var params = { sort: filters.sortBy };
+    var keyword = $.trim(filters.keyword);
+    if (keyword) { params.q = keyword; }
+    if (filters.categoryId) { params.category_id = filters.categoryId; }
+    if (filters.maxCookTime) { params.max_time = filters.maxCookTime; }
+    if (filters.difficulty) { params.difficulty = filters.difficulty; }
+    return params;
   }
 
-  function matchesFilters(recipe, keyword) {
-    return (!filters.categoryId || recipe.categoryId == filters.categoryId) &&
-      (!filters.maxCookTime || recipe.cookTime <= filters.maxCookTime) &&
-      (!filters.difficulty || recipe.difficulty === filters.difficulty) &&
-      matchesKeyword(recipe, keyword);
-  }
+  /** Mengambil resep sesuai filter dari database lalu menampilkannya. */
+  function load() {
+    var $grid = $('#grid');
+    if (!$grid.length) { return; }   // halaman katalog belum dimuat
 
-  function sortRecipes(recipes) {
-    var byRating = function (a, b) { return b.rating - a.rating; };
-    var byCookTime = function (a, b) { return a.cookTime - b.cookTime; };
-    return recipes.sort(filters.sortBy === 'rating' ? byRating : byCookTime);
-  }
+    var requestId = ++latestRequest;
+    $('#count').text('Memuat resep...');
 
-  function getVisibleRecipes() {
-    var keyword = $.trim(filters.keyword).toLowerCase();
-    var matched = app.data.recipes.filter(function (recipe) {
-      return matchesFilters(recipe, keyword);
-    });
-    return sortRecipes(matched);
+    app.api.get('recipes.php', buildParams())
+      .done(function (response) {
+        if (requestId !== latestRequest) { return; }
+        app.data.recipes = response.recipes.map(utils.normalizeRecipe);
+        render();
+      })
+      .fail(function (error) {
+        if (requestId !== latestRequest) { return; }
+        $grid.empty();
+        $('#count').text('');
+        $('#empty').text(error.message).prop('hidden', false);
+      });
   }
 
   /* ---------- Tampilan ---------- */
 
   function render() {
     var $grid = $('#grid');
-    if (!$grid.length) { return; }   // halaman katalog belum dimuat
+    if (!$grid.length) { return; }
 
-    var recipes = getVisibleRecipes();
+    var recipes = app.data.recipes;
     $grid.html(recipes.map(renderCard).join(''));
-    $('#empty').prop('hidden', recipes.length > 0);
+    $('#empty').text(EMPTY_MESSAGE).prop('hidden', recipes.length > 0);
     $('#count').text(recipes.length + ' resep ditemukan');
   }
 
@@ -68,11 +76,11 @@
       .filter('[data-c="' + filters.categoryId + '"]').addClass('on');
   }
 
+  /** Chip "Semua" (id 0) diikuti satu chip per kategori dari database. */
   function renderCategoryChips() {
-    var names = ['Semua'].concat(app.data.categories.map(function (category) { return category.name; }));
-    // Indeks chip sama dengan id kategori (0 = Semua, 1..n = kategori)
-    $('#chips').html(names.map(function (name, index) {
-      return '<button type="button" class="chip" data-c="' + index + '">' + name + '</button>';
+    var chips = [{ id: 0, name: 'Semua' }].concat(app.data.categories);
+    $('#chips').html(chips.map(function (category) {
+      return '<button type="button" class="chip" data-c="' + category.id + '">' + utils.escapeHtml(category.name) + '</button>';
     }).join(''));
   }
 
@@ -83,7 +91,7 @@
     $('#fDiff').val(filters.difficulty);
     $('#fSort').val(filters.sortBy);
     highlightActiveCategory();
-    render();
+    load();
   }
 
   /* ---------- Event (delegasi, karena halaman dimuat dinamis) ---------- */
@@ -91,15 +99,18 @@
   $(document).on('click', '.chip', function () {
     filters.categoryId = +$(this).data('c');
     highlightActiveCategory();
-    render();
+    load();
   });
 
   $(document).on('change', '#fTime, #fDiff, #fSort', function () {
     filters.maxCookTime = +$('#fTime').val();
     filters.difficulty = $('#fDiff').val();
     filters.sortBy = $('#fSort').val();
-    render();
+    load();
   });
 
-  app.catalog = { init: init, render: render, renderCard: renderCard };
+  // Rating atau status favorit berubah di jendela detail: muat ulang daftar agar angkanya terbaru
+  $(document).on('resepkita:recipe-changed', load);
+
+  app.catalog = { init: init, load: load, renderCard: renderCard };
 })(window.ResepKita);

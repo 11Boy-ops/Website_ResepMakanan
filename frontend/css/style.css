@@ -563,6 +563,247 @@ footer {
 }
 
 /* =========================================
+   Akun: Login, Menu Pengguna, Ulasan, Status
+   ========================================= */
+#authbox {
+  display: flex;
+  align-items: center;
+  margin-left: 6px;
+}
+
+.um {
+  position: relative;
+}
+
+#umBtn {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+#umBtn.on {
+  background: var(--or);
+  color: #fff;
+}
+
+.umlist {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  min-width: 200px;
+  display: flex;
+  flex-direction: column;
+  background: #fff;
+  border-radius: 18px;
+  padding: 8px;
+  box-shadow: 0 8px 24px #3b2a1e33;
+  z-index: 30;
+}
+
+#menu .umlist a,
+.umlist button {
+  display: block;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: 700 1rem Nunito, sans-serif;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+#menu .umlist a:hover,
+.umlist button:hover {
+  background: var(--cr);
+  color: var(--ord);
+}
+
+.umlist button {
+  color: var(--err);
+}
+
+#authModal {
+  position: fixed;
+  inset: 0;
+  background: #3b2a1e99;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  z-index: 60;
+}
+
+#authModal.on {
+  display: flex;
+}
+
+.authpanel {
+  max-width: 440px;
+}
+
+.authtabs {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 16px;
+  padding-right: 32px;
+}
+
+.authtab {
+  background: #fff;
+  border: 2px solid var(--line);
+  color: var(--ink);
+  padding: 6px 20px;
+  border-radius: 99px;
+  font: 700 0.95rem Nunito, sans-serif;
+  cursor: pointer;
+}
+
+.authtab.on {
+  background: var(--or);
+  border-color: var(--or);
+  color: #fff;
+}
+
+.btn.block {
+  display: block;
+  width: 100%;
+}
+
+.small {
+  font-size: 0.88rem;
+}
+
+.note.info {
+  background: var(--cr);
+  color: var(--ord);
+}
+
+.panel .note,
+.authpanel .note {
+  margin: 10px 0;
+}
+
+.gate {
+  text-align: center;
+}
+
+.gate .btn {
+  margin-top: 8px;
+}
+
+/* Ulasan di modal detail resep */
+.rv {
+  border-top: 1px solid var(--line);
+  padding: 10px 0;
+}
+
+.rv p {
+  margin: 4px 0 0;
+}
+
+.rvform {
+  margin-top: 14px;
+  padding: 14px;
+  background: var(--cr);
+  border-radius: 18px;
+}
+
+.rvform label {
+  display: block;
+  font-weight: 700;
+}
+
+.rvform textarea {
+  width: 100%;
+  padding: 10px 14px;
+  margin: 6px 0 8px;
+  border: 2px solid var(--line);
+  border-radius: 14px;
+  background: #fff;
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+}
+
+.rate {
+  background: none;
+  border: 0;
+  padding: 0 2px;
+  font-size: 1.9rem;
+  line-height: 1;
+  color: #D9C7B3;
+  cursor: pointer;
+}
+
+.rate.on,
+.rate:hover {
+  color: #F08C00;
+}
+
+/* Resep Saya: status moderasi dan tombol aksi */
+.st {
+  display: inline-block;
+  font-weight: 700;
+  font-size: 0.85rem;
+  padding: 2px 12px;
+  border-radius: 99px;
+  margin-bottom: 6px;
+}
+
+.st.pending {
+  background: #FFF3CC;
+  color: #9A6A00;
+}
+
+.st.disetujui {
+  background: #EBFBEE;
+  color: var(--ok);
+}
+
+.st.ditolak {
+  background: #FFF5F5;
+  color: var(--err);
+}
+
+.rejnote {
+  margin: 6px 0;
+  font-size: 0.9rem;
+  color: var(--err);
+}
+
+.acts {
+  display: flex;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* Profil */
+.pbox {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  margin-bottom: 18px;
+}
+
+.pbox p {
+  margin: 0;
+}
+
+.avatar {
+  width: 88px;
+  height: 88px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid var(--line);
+  background: var(--cr);
+}
+
+/* =========================================
    Media Queries (Desain Responsif)
    ========================================= */
 @media (max-width: 720px) {
@@ -584,6 +825,27 @@ footer {
   
   #menu.open {
     display: flex;
+  }
+
+  #authbox {
+    margin: 8px 0 0;
+  }
+
+  .um,
+  #authbox .btn {
+    width: 100%;
+  }
+
+  #umBtn {
+    max-width: none;
+    width: 100%;
+  }
+
+  .umlist {
+    position: static;
+    margin-top: 6px;
+    box-shadow: none;
+    background: var(--cr);
   }
   
   .two {

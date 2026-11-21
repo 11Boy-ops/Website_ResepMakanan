@@ -7,7 +7,9 @@
   app.fmtDate = function (iso) {
     return new Date(iso).toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
   };
-  app.statusLabel = { menunggu: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak' };
+  app.stars = function (n) { return '★'.repeat(n) + '☆'.repeat(5 - n); };
+  // Status di database: pending, disetujui, ditolak
+  app.statusLabel = { pending: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak' };
   app.pill = function (s) { return '<span class="pill ' + s + '">' + app.statusLabel[s] + '</span>'; };
 
   var lastFocus = null;

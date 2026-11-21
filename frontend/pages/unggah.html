@@ -1,6 +1,6 @@
 <section class="formbox">
-  <h2>Unggah Resep</h2>
-  <p class="muted">Resep disimpan di browser ini dan langsung tampil di Katalog Resep. Data tidak dikirim ke server.</p>
+  <h2 id="formTitle">Unggah Resep</h2>
+  <p id="formHint" class="muted">Resep dikirim ke server dan tampil di Katalog Resep setelah disetujui admin. Statusnya bisa kamu pantau di halaman Resep Saya.</p>
   
   <form id="formResep" novalidate>
     
@@ -57,7 +57,7 @@
     
     <!-- Foto Utama -->
     <div class="fg">
-      <label for="photo">Foto utama (JPG, PNG, atau WEBP, maks. 2 MB)</label>
+      <label id="photoLabel" for="photo">Foto utama (JPG, PNG, atau WEBP, maks. 2 MB)</label>
       <input id="photo" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
       <span class="err"></span>
       <img id="prev" class="prev" alt="Pratinjau foto" hidden>

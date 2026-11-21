@@ -18,6 +18,7 @@
       <a href="#beranda">Beranda</a>
       <a href="#katalog">Katalog Resep</a>
       <a href="#unggah">Unggah Resep</a>
+      <div id="authbox"><button type="button" id="btnLogin" class="btn sm">Masuk</button></div>
     </nav>
   </div>
 </header>
@@ -46,19 +47,49 @@
   <div id="konten" hidden></div>
 </main>
 
-<footer><div class="wrap">© 2026 ResepKita. Kelompok 10 (2025B), Wahyu Adi Pratama (25091397067).</div></footer>
+<footer><div class="wrap">© 2026 ResepKita. Kelompok 10 (2025B).</div></footer>
 
 <div id="modal" role="dialog" aria-modal="true" aria-label="Detail resep">
   <div class="panel"><button class="x" aria-label="Tutup">×</button><div id="mbody"></div></div>
 </div>
 
+<!-- Jendela masuk / daftar. Pengunjung boleh melihat dan mencari resep tanpa login; fitur inti butuh akun. -->
+<div id="authModal" role="dialog" aria-modal="true" aria-label="Masuk atau daftar">
+  <div class="panel authpanel">
+    <button class="x" aria-label="Tutup">×</button>
+    <div class="authtabs" role="tablist">
+      <button type="button" class="authtab on" data-t="login">Masuk</button>
+      <button type="button" class="authtab" data-t="register">Daftar</button>
+    </div>
+    <p id="authNote" class="note" role="alert" hidden></p>
+
+    <form id="formLogin" novalidate>
+      <div class="fg"><label for="lUser">Username atau email</label><input id="lUser" name="username" autocomplete="username"><span class="err"></span></div>
+      <div class="fg"><label for="lPass">Kata sandi</label><input id="lPass" name="password" type="password" autocomplete="current-password"><span class="err"></span></div>
+      <button class="btn block" type="submit">Masuk</button>
+      <p class="muted small">Akun demo: <b>user</b> / <b>user123</b> (anggota), <b>admin</b> / <b>admin123</b> (admin)</p>
+    </form>
+
+    <form id="formRegister" novalidate hidden>
+      <div class="fg"><label for="rName">Nama lengkap</label><input id="rName" name="full_name" maxlength="100" autocomplete="name"><span class="err"></span></div>
+      <div class="fg"><label for="rUser">Username</label><input id="rUser" name="username" maxlength="30" autocomplete="username"><span class="err"></span></div>
+      <div class="fg"><label for="rEmail">Email</label><input id="rEmail" name="email" type="email" maxlength="100" autocomplete="email"><span class="err"></span></div>
+      <div class="fg"><label for="rPass">Kata sandi</label><input id="rPass" name="password" type="password" autocomplete="new-password"><span class="err"></span></div>
+      <div class="fg"><label for="rPass2">Ulangi kata sandi</label><input id="rPass2" name="password2" type="password" autocomplete="new-password"><span class="err"></span></div>
+      <button class="btn block" type="submit">Daftar</button>
+    </form>
+  </div>
+</div>
+
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jquery/3.7.1/jquery.min.js"></script>
 <script src="js/config.js"></script>
 <script src="js/utils.js"></script>
-<script src="js/storage.js"></script>
+<script src="js/api.js"></script>
+<script src="js/auth.js"></script>
 <script src="js/recipe-modal.js"></script>
 <script src="js/catalog.js"></script>
 <script src="js/upload-form.js"></script>
+<script src="js/account.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

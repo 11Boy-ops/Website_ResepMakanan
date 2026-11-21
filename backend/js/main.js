@@ -1,11 +1,16 @@
 /**
- * Titik masuk (item 2.a): login, layout dashboard, navigasi hash (#dashboard, #moderasi, #kategori),
- * dan pemuatan halaman konten lewat Ajax ($.load).
+ * Titik masuk (item 2.a): cek sesi admin ke server, login, layout dashboard, navigasi hash
+ * (#dashboard, #moderasi, #kategori, #pengguna, #ulasan), dan pemuatan halaman konten lewat Ajax ($.load).
  */
 (function (app) {
   'use strict';
-  var cfg = app.config, seed = null;
-  var initPage = { moderasi: function () { app.moderasi.init(); }, kategori: function () { app.kategori.init(); } };
+  var cfg = app.config;
+  var initPage = {
+    moderasi: function () { app.moderasi.init(); },
+    kategori: function () { app.kategori.init(); },
+    pengguna: function () { app.pengguna.init(); },
+    ulasan: function () { app.ulasan.init(); }
+  };
 
   function pageName() {
     var n = (location.hash || '#' + cfg.defaultPage).slice(1);
@@ -21,42 +26,49 @@
     document.title = cfg.titles[n] + ' - Dapur Admin';
     closeSide(); window.scrollTo(0, 0);
     if (n === cfg.defaultPage) {
-      $('#konten').prop('hidden', true).empty(); $('#dash').prop('hidden', false); app.dash.render();
+      $('#konten').prop('hidden', true).empty(); $('#dash').prop('hidden', false); app.dash.load();
       return;
     }
     $('#dash').prop('hidden', true);
     // Teknik Ajax: memuat pages/<nama>.html ke area konten tanpa memuat ulang sidebar.
     $('#konten').prop('hidden', false).html('<p class="empty">Memuat halaman...</p>').load(cfg.pagesPath + n + '.html', function (res, status) {
-      if (status === 'error') { $('#konten').html('<p class="empty">Halaman gagal dimuat. Jalankan lewat server lokal (lihat README).</p>'); return; }
+      if (status === 'error') { $('#konten').html('<p class="empty">Halaman gagal dimuat. Buka panel lewat server (lihat README).</p>'); return; }
       initPage[n]();
     });
   }
 
   function enter() {
     $('#login').prop('hidden', true); $('#app').prop('hidden', false);
-    app.dash.render(); showPage();
+    $('#who').text('Admin: ' + app.user.full_name);
+    app.dash.load(); showPage();
   }
 
-  function leave() {
-    app.auth.logout(); $('#app').prop('hidden', true); $('#login').prop('hidden', false);
+  function leave(message) {
+    app.user = null;
+    $('#app').prop('hidden', true); $('#login').prop('hidden', false);
+    app.auth.showError(message || '');
     $('#user').trigger('focus');
   }
 
+  // Dipanggil api.js bila server menolak sesi (habis, atau bukan admin lagi)
+  app.onSessionEnd = function () { if (app.user) { leave('Sesi berakhir. Silakan masuk lagi.'); } };
+
   $(function () {
-    $.getJSON(cfg.dataUrl).done(function (data) {
-      seed = data; app.store.init(data);
-      app.auth.init(enter);
-      $(window).on('hashchange', function () { if (app.auth.isLoggedIn()) { showPage(); } });
-      $('#logout').on('click', leave);
-      $('#burger').on('click', function () {
-        var open = $('#side').toggleClass('open').hasClass('open');
-        $('#scrim').toggleClass('on', open); $(this).attr('aria-expanded', open);
-      });
-      $('#scrim').on('click', closeSide);
-      $('#reset').on('click', function () { app.store.reset(seed); app.dash.render(); app.toast('Data demo dikembalikan.'); });
-      if (app.auth.isLoggedIn()) { enter(); } else { $('#login').prop('hidden', false); }
-    }).fail(function () {
-      $('#login').prop('hidden', false).find('form').prepend('<p class="alert">Data gagal dimuat. Jalankan lewat server lokal (lihat README).</p>');
+    app.auth.init(enter);
+    $(window).on('hashchange', function () { if (app.user) { showPage(); } });
+    $('#logout').on('click', function () { app.auth.logout().always(function () { leave(); }); });
+    $('#burger').on('click', function () {
+      var open = $('#side').toggleClass('open').hasClass('open');
+      $('#scrim').toggleClass('on', open); $(this).attr('aria-expanded', open);
+    });
+    $('#scrim').on('click', closeSide);
+
+    app.auth.check().done(function (res) {
+      if (res.user && res.user.role === 'admin') { app.user = res.user; enter(); return; }
+      $('#login').prop('hidden', false);
+      if (res.user) { app.auth.showError('Akun yang sedang masuk bukan admin. Masuk dengan akun admin untuk membuka panel ini.'); }
+    }).fail(function (err) {
+      $('#login').prop('hidden', false); app.auth.showError(err.message);
     });
   });
 })(window.DapurAdmin);
