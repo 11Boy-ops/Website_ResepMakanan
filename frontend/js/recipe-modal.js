@@ -78,11 +78,13 @@
     if (!currentRecipe.reviews.length) { return '<p class="muted">Belum ada ulasan.</p>'; }
     return currentRecipe.reviews.map(function (review) {
       return '<div class="rv">' +
+        utils.avatarHtml(review.author, review.avatar) +
+        '<div class="rvb">' +
         '<b>' + utils.escapeHtml(review.author) + (review.mine ? ' (kamu)' : '') + '</b> ' +
         '<span class="star">' + utils.buildStars(review.rating) + '</span> ' +
         '<small class="muted">' + utils.formatDate(review.created_at) + '</small>' +
         (review.comment ? '<p>' + utils.escapeHtml(review.comment) + '</p>' : '') +
-        '</div>';
+        '</div></div>';
     }).join('');
   }
 

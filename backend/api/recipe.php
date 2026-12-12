@@ -25,11 +25,11 @@ if ($method === 'GET') {
     $recipe['steps'] = fetch_steps((int) $row['id']);
     $recipe['is_owner'] = $isOwner;
 
-    $st = db()->prepare('SELECT v.id, v.user_id, v.rating, v.comment, v.created_at, u.full_name
+    $st = db()->prepare('SELECT v.id, v.user_id, v.rating, v.comment, v.created_at, u.full_name, u.photo
                          FROM reviews v JOIN users u ON u.id = v.user_id WHERE v.recipe_id = ? ORDER BY v.created_at DESC');
     $st->execute([$row['id']]);
     $recipe['reviews'] = array_map(fn ($v) => [
-        'id' => (int) $v['id'], 'author' => $v['full_name'], 'rating' => (int) $v['rating'],
+        'id' => (int) $v['id'], 'author' => $v['full_name'], 'avatar' => $v['photo'] ? upload_url('profiles', $v['photo']) : null, 'rating' => (int) $v['rating'],
         'comment' => $v['comment'], 'created_at' => iso_date($v['created_at']),
         'mine' => $user && (int) $user['id'] === (int) $v['user_id'],
     ], $st->fetchAll());

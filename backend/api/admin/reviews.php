@@ -10,10 +10,14 @@ $method = require_method('GET', 'POST');
 require_admin();
 
 if ($method === 'GET') {
-    $rows = db()->query('SELECT v.id, v.rating, v.comment, v.created_at, u.full_name AS author, r.title AS recipe_title
+    $rows = db()->query('SELECT v.id, v.rating, v.comment, v.created_at, u.full_name AS author, u.photo, r.title AS recipe_title
                          FROM reviews v JOIN users u ON u.id = v.user_id JOIN recipes r ON r.id = v.recipe_id
                          ORDER BY v.created_at DESC, v.id DESC')->fetchAll();
-    foreach ($rows as &$r) { $r['id'] = (int) $r['id']; $r['rating'] = (int) $r['rating']; $r['created_at'] = iso_date($r['created_at']); }
+        foreach ($rows as &$r) {
+        $r['id'] = (int) $r['id']; $r['rating'] = (int) $r['rating']; $r['created_at'] = iso_date($r['created_at']);
+        $r['avatar'] = $r['photo'] ? upload_url('profiles', $r['photo']) : null;
+        unset($r['photo']);
+    }
     json_out(['success' => true, 'reviews' => $rows]);
 }
 

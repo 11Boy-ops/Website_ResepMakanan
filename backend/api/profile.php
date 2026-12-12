@@ -5,6 +5,7 @@
  *   POST  (multipart) full_name, email, photo?, new_password?, current_password?
  */
 require __DIR__ . '/bootstrap.php';
+use ResepKita\Service\ImageResizer;
 
 $method = require_method('GET', 'POST');
 $user = require_login();
@@ -45,6 +46,7 @@ if ($newPass !== '') {
 if ($e) { fail('Periksa kembali isian profil.', 422, $e); }
 
 $photo = store_uploaded_image('photo', 'profiles');
+if ($photo !== '') { ImageResizer::shrink(__DIR__ . '/../uploads/profiles/' . $photo, 256); }   // foto profil hanya tampil kecil
 $sets = ['full_name = ?', 'email = ?']; $args = [$name, $email];
 if ($newPass !== '') { $sets[] = 'password = ?'; $args[] = password_hash($newPass, PASSWORD_DEFAULT); }
 if ($photo !== '')   { $sets[] = 'photo = ?';    $args[] = $photo; }

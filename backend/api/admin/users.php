@@ -11,12 +11,14 @@ $method = require_method('GET', 'POST');
 $admin = require_admin();
 
 if ($method === 'GET') {
-    $rows = db()->query('SELECT u.id, u.full_name, u.username, u.email, u.created_at, r.role_name AS role,
+    $rows = db()->query('SELECT u.id, u.full_name, u.username, u.email, u.photo, u.created_at, r.role_name AS role,
                                 (SELECT COUNT(*) FROM recipes x WHERE x.user_id = u.id) AS recipe_count
                          FROM users u JOIN roles r ON r.id = u.role_id ORDER BY u.id')->fetchAll();
     foreach ($rows as &$r) {
         $r['id'] = (int) $r['id']; $r['recipe_count'] = (int) $r['recipe_count'];
         $r['created_at'] = iso_date($r['created_at']);
+        $r['avatar'] = $r['photo'] ? upload_url('profiles', $r['photo']) : null;
+        unset($r['photo']);
     }
     json_out(['success' => true, 'users' => $rows, 'me' => (int) $admin['id']]);
 }
