@@ -12,12 +12,12 @@
   app.statusLabel = { pending: 'Menunggu', disetujui: 'Disetujui', ditolak: 'Ditolak' };
   app.pill = function (s) { return '<span class="pill ' + s + '">' + app.statusLabel[s] + '</span>'; };
 
-    /**
-   * Paginasi sisi klien. Pemakaian:
-   *   var pager = app.pager('#vpager', 10, render);  // render() dipanggil saat halaman berganti
-   *   pager.slice(list)   // di dalam render(): ambil baris untuk halaman aktif (sekaligus menggambar tombol)
-   *   pager.reset()       // kembali ke halaman 1 (mis. saat kata kunci atau filter berubah)
-   */
+  /**
+  * Paginasi sisi klien. Pemakaian:
+  *   var pager = app.pager('#vpager', 10, render);  // render() dipanggil saat halaman berganti
+  *   pager.slice(list)   // di dalam render(): ambil baris untuk halaman aktif (sekaligus menggambar tombol)
+  *   pager.reset()       // kembali ke halaman 1 (mis. saat kata kunci atau filter berubah)
+  */
   app.pager = function (selector, size, onChange) {
     var $box = $(selector), page = 1, pages = 1;
 
