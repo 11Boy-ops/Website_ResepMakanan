@@ -1,0 +1,16 @@
+{
+    "name": "resepkita/backend",
+    "description": "Backend API ResepKita (PHP native, tanpa framework)",
+    "type": "project",
+    "require": {
+        "php": ">=8.1",
+        "ext-pdo": "*",
+        "ext-mbstring": "*",
+        "ext-fileinfo": "*"
+    },
+    "autoload": {
+        "psr-4": {
+            "ResepKita\\": "src/"
+        }
+    }
+}
