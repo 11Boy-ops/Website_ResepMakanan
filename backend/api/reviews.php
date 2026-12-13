@@ -5,23 +5,24 @@
  * Pemilik resep tidak boleh menilai resepnya sendiri.
  */
 require __DIR__ . '/bootstrap.php';
-require __DIR__ . '/recipe_lib.php';
 
-require_method('POST');
-$user = require_login();
-$in = input();
+use ResepKita\Core\{Auth, Database, Request, Response};
+use ResepKita\Repository\{RecipeRepository, ReviewRepository};
 
-$recipeId = int_in($in, 'recipe_id');
-$rating = int_in($in, 'rating');
-$comment = str_in($in, 'comment', 1000);
+Request::requireMethod('POST');
+$user = Auth::requireLogin();
+$in = Request::input();
 
-$row = find_recipe_row($recipeId);
-if (!$row || $row['status'] !== 'disetujui') { fail('Resep tidak ditemukan.', 404); }
-if ((int) $row['user_id'] === (int) $user['id']) { fail('Anda tidak dapat menilai resep milik sendiri.', 403); }
-if ($rating < 1 || $rating > 5) { fail('Periksa isian ulasan.', 422, ['rating' => 'Pilih rating 1 sampai 5 bintang.']); }
+$recipeId = Request::integer($in, 'recipe_id');
+$rating = Request::integer($in, 'rating');
+$comment = Request::text($in, 'comment', 1000);
 
-db()->prepare('INSERT INTO reviews (user_id, recipe_id, rating, comment) VALUES (?, ?, ?, ?)
-               ON DUPLICATE KEY UPDATE rating = VALUES(rating), comment = VALUES(comment), created_at = CURRENT_TIMESTAMP')
-    ->execute([$user['id'], $recipeId, $rating, $comment !== '' ? $comment : null]);
+$pdo = Database::connection();
+$row = (new RecipeRepository($pdo))->find($recipeId);
+if (!$row || $row['status'] !== 'disetujui') { Response::fail('Resep tidak ditemukan.', 404); }
+if ((int) $row['user_id'] === (int) $user['id']) { Response::fail('Anda tidak dapat menilai resep milik sendiri.', 403); }
+if ($rating < 1 || $rating > 5) { Response::fail('Periksa isian ulasan.', 422, ['rating' => 'Pilih rating 1 sampai 5 bintang.']); }
 
-json_out(['success' => true, 'message' => 'Terima kasih, ulasan Anda tersimpan.']);
+(new ReviewRepository($pdo))->save((int) $user['id'], $recipeId, $rating, $comment !== '' ? $comment : null);
+
+Response::json(['success' => true, 'message' => 'Terima kasih, ulasan Anda tersimpan.']);

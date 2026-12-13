@@ -6,49 +6,44 @@
  * Admin yang memoderasi dicatat di recipes.approved_by.
  */
 require __DIR__ . '/../bootstrap.php';
-require __DIR__ . '/../recipe_lib.php';
 
-$method = require_method('GET', 'POST');
-$admin = require_admin();
+use ResepKita\Core\{Auth, Database, Request, Response};
+use ResepKita\Repository\RecipeRepository;
+use ResepKita\Service\ImageUploader;
+
+$method = Request::requireMethod('GET', 'POST');
+$admin = Auth::requireAdmin();
+
+$recipes = new RecipeRepository(Database::connection());
 
 if ($method === 'GET') {
-    $where = []; $args = [];
-    $q = trim((string) ($_GET['q'] ?? ''));
-    if ($q !== '') {
-        $kw = '%' . str_replace(['|', '%', '_'], ['||', '|%', '|_'], mb_substr($q, 0, 100)) . '%';
-        $where[] = "(r.title LIKE ? ESCAPE '|' OR u.full_name LIKE ? ESCAPE '|')";
-        array_push($args, $kw, $kw);
-    }
     $status = (string) ($_GET['status'] ?? '');
-    if (in_array($status, ['pending', 'disetujui', 'ditolak'], true)) { $where[] = 'r.status = ?'; $args[] = $status; }
-
-    $sql = recipe_select_sql() . ($where ? 'WHERE ' . implode(' AND ', $where) . ' ' : '') . 'ORDER BY r.created_at DESC, r.id DESC';
-    $st = db()->prepare($sql);
-    $st->execute($args);
-    json_out(['success' => true, 'recipes' => array_map('shape_recipe', $st->fetchAll())]);
+    $rows = $recipes->listForModeration(
+        trim((string) ($_GET['q'] ?? '')),
+        in_array($status, ['pending', 'disetujui', 'ditolak'], true) ? $status : ''
+    );
+    Response::json(['success' => true, 'recipes' => RecipeRepository::shapeAll($rows)]);
 }
 
-$in = input();
-$id = int_in($in, 'id');
-$row = find_recipe_row($id);
-if (!$row) { fail('Resep tidak ditemukan.', 404); }
+$in = Request::input();
+$id = Request::integer($in, 'id');
+$row = $recipes->find($id);
+if (!$row) { Response::fail('Resep tidak ditemukan.', 404); }
 
-switch (str_in($in, 'action')) {
+switch (Request::text($in, 'action')) {
     case 'approve':
-        db()->prepare("UPDATE recipes SET status = 'disetujui', rejection_note = NULL, approved_by = ? WHERE id = ?")
-            ->execute([$admin['id'], $id]);
+        $recipes->approve($id, (int) $admin['id']);
         break;
     case 'reject':
-        $note = str_in($in, 'note', 1000);
-        if (mb_strlen($note) < 10) { fail('Alasan penolakan minimal 10 karakter.', 422, ['note' => 'Alasan minimal 10 karakter.']); }
-        db()->prepare("UPDATE recipes SET status = 'ditolak', rejection_note = ?, approved_by = ? WHERE id = ?")
-            ->execute([$note, $admin['id'], $id]);
+        $note = Request::text($in, 'note', 1000);
+        if (mb_strlen($note) < 10) { Response::fail('Alasan penolakan minimal 10 karakter.', 422, ['note' => 'Alasan minimal 10 karakter.']); }
+        $recipes->reject($id, $note, (int) $admin['id']);
         break;
     case 'delete':
-        db()->prepare('DELETE FROM recipes WHERE id = ?')->execute([$id]);
-        delete_uploaded_image('recipes', $row['photo']);
+        $recipes->delete($id);
+        ImageUploader::delete('recipes', $row['photo']);
         break;
     default:
-        fail('Aksi tidak dikenal.', 400);
+        Response::fail('Aksi tidak dikenal.', 400);
 }
-json_out(['success' => true]);
+Response::json(['success' => true]);

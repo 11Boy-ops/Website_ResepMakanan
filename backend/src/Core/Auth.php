@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 namespace ResepKita\Core;
 
+use ResepKita\Repository\UserRepository;
 use ResepKita\Service\ImageUploader;
 
 /** Autentikasi berbasis session dan pemeriksaan peran (role). */
@@ -15,18 +16,33 @@ final class Auth
         if (self::$cache === false) {
             self::$cache = null;
             if (!empty($_SESSION['user_id'])) {
-                $st = Database::connection()->prepare(
-                    'SELECT u.id, u.full_name, u.username, u.email, u.photo, u.created_at, r.role_name AS role
-                     FROM users u JOIN roles r ON r.id = u.role_id WHERE u.id = ?'
-                );
-                $st->execute([$_SESSION['user_id']]);
-                self::$cache = $st->fetch() ?: null;
+                self::$cache = (new UserRepository(Database::connection()))->findWithRole((int) $_SESSION['user_id']);
                 if (!self::$cache) {
                     unset($_SESSION['user_id']);
                 }
             }
         }
         return self::$cache;
+    }
+
+    /** Memulai sesi login untuk pengguna tertentu (session id diganti untuk mencegah session fixation). */
+    public static function startSession(int $userId): void
+    {
+        session_regenerate_id(true);
+        $_SESSION['user_id'] = $userId;
+        self::$cache = false;
+    }
+
+    /** Mengakhiri sesi dan menghapus cookie sesi. */
+    public static function logout(): void
+    {
+        $_SESSION = [];
+        if (ini_get('session.use_cookies')) {
+            $p = session_get_cookie_params();
+            setcookie(session_name(), '', ['expires' => time() - 3600, 'path' => $p['path'], 'httponly' => true, 'samesite' => 'Lax']);
+        }
+        session_destroy();
+        self::$cache = false;
     }
 
     public static function requireLogin(): array
