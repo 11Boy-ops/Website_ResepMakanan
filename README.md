@@ -2,7 +2,7 @@
 
 Website Resep Makanan. Pemrograman Web, D4 Manajemen Informatika, Universitas Negeri Surabaya.
 
-- Kelompok: 10 (2025B), proposal "Website Resep Makanan (ResepKita)"
+- Kelompok: B10 (kelas B, angkatan 2025), proposal "Website Resep Makanan (ResepKita)"
 - Dosen: Ari Kurniawan, S.Kom., M.T.
 
 Repository ini dikerjakan oleh **dua orang** dan berisi tiga bagian yang kini sudah terhubung:
@@ -128,13 +128,13 @@ Semua respons berupa JSON `{ "success": true/false, ... }`. Galat validasi berfo
 
 Dikerjakan oleh Wahyu Adi Pratama (NIM 25091397067). Seluruh file ada di folder `frontend/`.
 
-## Pembagian pekerjaan (item 2.d)
+## Pembagian pekerjaan
 
-| Item | Bagian frontend |
+| Modul | Bagian frontend |
 |------|-----------------|
-| 2.a | Layout utama `index.html` (header, tombol Masuk, hero pencarian, beranda resep pilihan, footer) |
-| 2.b | Katalog resep: pencarian, filter, urutkan, detail resep, kalkulator porsi, favorit, rating dan ulasan |
-| 2.c | Form unggah resep (baru dan ubah) dengan validasi jQuery |
+| Layout | Layout utama `index.html` (header, tombol Masuk, hero pencarian, beranda resep pilihan, footer) |
+| Katalog | Katalog resep: pencarian, filter, urutkan, detail resep, kalkulator porsi, favorit, rating dan ulasan |
+| Unggah resep | Form unggah resep (baru dan ubah) dengan validasi jQuery |
 
 Pengembangan lanjutan setelah terhubung ke database MySQL: jendela login/daftar, halaman Resep Saya (status moderasi, ubah, hapus), Favorit, dan Profil.
 
@@ -144,8 +144,8 @@ Path relatif terhadap folder `frontend/`.
 
 ```
 index.html                layout utama + jendela login/daftar
-pages/katalog.html        katalog (2.b), dimuat dengan Ajax
-pages/unggah.html         form unggah/ubah resep (2.c)
+pages/katalog.html        katalog, dimuat dengan Ajax
+pages/unggah.html         form unggah/ubah resep
 pages/saya.html           Resep Saya: status moderasi, ubah, hapus
 pages/favorit.html        resep favorit
 pages/profil.html         profil pengguna
@@ -155,10 +155,10 @@ js/utils.js               fungsi bantu (escape HTML, format, pemecah takaran, pe
 js/api.js                 pembungkus Ajax ke backend/api
 js/auth.js                login, daftar, keluar, menu pengguna di header
 js/recipe-modal.js        modal detail, kalkulator porsi, favorit, rating dan ulasan
-js/catalog.js             kartu resep, pencarian, dan filter (2.b)
-js/upload-form.js         baris dinamis, validasi jQuery, kirim resep (2.c)
+js/catalog.js             kartu resep, pencarian, dan filter
+js/upload-form.js         baris dinamis, validasi jQuery, kirim resep
 js/account.js             Resep Saya, Favorit, Profil
-js/main.js                titik masuk: navigasi hash, gate login, pemuatan halaman Ajax (2.a)
+js/main.js                titik masuk: navigasi hash, gate login, pemuatan halaman Ajax
 images/                   logo (foto resep kini ada di backend/uploads/recipes)
 ```
 
@@ -186,10 +186,10 @@ images/                   logo (foto resep kini ada di backend/uploads/recipes)
 
 Dikerjakan oleh Achmad Mohammad Rivaldi (NIM 25091397061). Folder `backend/`; detail panel admin ada di `backend/README.md`.
 
-| Item | Bagian (modul admin) |
+| Modul | Bagian (modul admin) |
 |------|---------------------------|
-| 2.a | Layout utama `index.html`: login admin, sidebar, topbar, dashboard (kartu statistik, komposisi status, resep terbaru) |
-| 2.b | Moderasi resep: cari, filter status, setujui, tolak dengan alasan, hapus, detail resep |
-| 2.c | Form kelola kategori resep dengan validasi jQuery, plus daftar kategori (ubah dan hapus) |
+| Layout | Layout utama `index.html`: login admin, sidebar, topbar, dashboard (kartu statistik, komposisi status, resep terbaru) |
+| Moderasi | Moderasi resep: cari, filter status, setujui, tolak dengan alasan, hapus, detail resep |
+| Kategori | Form kelola kategori resep dengan validasi jQuery, plus daftar kategori (ubah dan hapus) |
 
 Pengembangan lanjutan setelah terhubung ke database MySQL: API PHP (folder `backend/api/`), halaman Kelola Pengguna (ubah peran dan hapus akun), dan halaman Kelola Ulasan (hapus ulasan yang tidak pantas).
