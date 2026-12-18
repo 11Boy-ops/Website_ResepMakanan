@@ -1,10 +1,12 @@
 <?php
 /** Resep milik pengguna yang sedang login beserta status moderasinya (halaman "Resep Saya"). */
 require __DIR__ . '/bootstrap.php';
-require __DIR__ . '/recipe_lib.php';
-require_method('GET');
-$user = require_login();
 
-$st = db()->prepare(recipe_select_sql() . 'WHERE r.user_id = ? ORDER BY r.created_at DESC, r.id DESC');
-$st->execute([$user['id']]);
-json_out(['success' => true, 'recipes' => array_map('shape_recipe', $st->fetchAll())]);
+use ResepKita\Core\{Auth, Database, Request, Response};
+use ResepKita\Repository\RecipeRepository;
+
+Request::requireMethod('GET');
+$user = Auth::requireLogin();
+
+$recipes = new RecipeRepository(Database::connection());
+Response::json(['success' => true, 'recipes' => RecipeRepository::shapeAll($recipes->byUser((int) $user['id']))]);
