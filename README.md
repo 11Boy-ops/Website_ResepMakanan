@@ -10,7 +10,7 @@ Repository ini dikerjakan oleh **dua orang** dan berisi tiga bagian yang kini su
 | Bagian | Isi | Folder |
 |--------|-----|--------|
 | **Frontend** | Halaman pengunjung dan anggota: beranda, katalog, unggah resep, Resep Saya, favorit, profil, login | `frontend/` |
-| **Backend** | API PHP dan panel admin (moderasi, kategori, pengguna, ulasan) | `backend/` |
+| **Backend** | API PHP (berbasis class) dan panel admin (moderasi, kategori, pengguna, ulasan) | `backend/` |
 | **Database** | Skema MySQL (8 tabel sesuai ERD proposal) dan data awal | `database/resepkita.sql` |
 
 ## Tim
@@ -19,6 +19,16 @@ Repository ini dikerjakan oleh **dua orang** dan berisi tiga bagian yang kini su
 |------|-----|-------|----------------------|
 | Wahyu Adi Pratama | 25091397067 | Frontend | `frontend/` |
 | Achmad Mohammad Rivaldi | 25091397061 | Backend dan sesi admin | `backend/` |
+
+## Kebutuhan sistem
+
+| Kebutuhan | Keterangan |
+|-----------|------------|
+| PHP | versi 8.1 atau lebih baru (XAMPP dengan PHP 8.1+) |
+| MySQL / MariaDB | bawaan XAMPP |
+| Ekstensi PHP wajib | `pdo_mysql`, `mbstring`, `fileinfo` (aktif secara bawaan di XAMPP) |
+| Ekstensi PHP opsional | `gd` dan `exif`, untuk memperkecil foto profil (lihat bagian [Ekstensi PHP](#ekstensi-php)) |
+| Composer | **tidak wajib** untuk menjalankan proyek (lihat bagian [Composer dan autoload](#composer-dan-autoload)) |
 
 ## Cara menjalankan (XAMPP)
 
@@ -31,6 +41,8 @@ Situs sekarang membutuhkan PHP dan MySQL, jadi tidak bisa lagi dibuka lewat `fil
    - Website: `http://localhost/Website_ResepMakanan/frontend/`
    - Panel admin: `http://localhost/Website_ResepMakanan/backend/`
 5. Jika MySQL Anda memakai user atau kata sandi lain, ubah `backend/config/database.php`. Jangan commit kata sandi MySQL asli ke GitHub: kembalikan `database.php` ke pengaturan bawaan XAMPP sebelum commit.
+
+Tidak ada langkah `composer install`: folder `backend/vendor/` sudah ikut di repository.
 
 Frontend dan backend harus berada di domain yang sama (seperti langkah di atas) agar sesi login terbaca oleh keduanya.
 
@@ -50,6 +62,7 @@ Akun anggota lain dari data contoh (`siti`, `budi`, `dewi`, `rizky`, `nadia`, `a
 - **Tanpa login (pengunjung):** boleh melihat beranda, membuka katalog, mencari dan memfilter resep, dan membuka detail resep.
 - **Tombol Masuk** di header membuka jendela login/daftar. Fitur inti (unggah resep, favorit, rating dan ulasan, Resep Saya, profil) meminta login terlebih dahulu.
 - **Role admin** yang login langsung diarahkan ke panel admin (sesuai flowchart proposal). **Role member** tetap di website.
+- **Keluar** dari panel admin mengembalikan pengguna ke website umum, bukan ke form login admin.
 - Resep yang diunggah berstatus `pending` sampai admin menyetujui atau menolak (disertai alasan). Statusnya bisa dilihat di halaman Resep Saya. Mengubah resep yang sudah disetujui mengembalikannya ke `pending`.
 
 ## Struktur repository
@@ -66,18 +79,124 @@ Website_ResepMakanan/
 ├── backend/
 │   ├── index.html                panel admin (Dapur Admin)
 │   ├── pages/  css/  js/         moderasi, kategori, pengguna, ulasan
-│   ├── api/                      endpoint PHP (JSON)
-│   │   ├── bootstrap.php         session, koneksi PDO, helper, validasi unggahan
-│   │   ├── recipe_lib.php        query dan validasi resep
+│   ├── api/                      endpoint PHP tipis (JSON): baca permintaan, panggil class, kirim respons
+│   │   ├── bootstrap.php         autoload Composer, header JSON, penanganan galat, session
 │   │   ├── auth.php  categories.php  recipes.php  recipe.php
 │   │   ├── my_recipes.php  favorites.php  reviews.php  profile.php
 │   │   └── admin/                stats, recipes, categories, users, reviews (khusus admin)
+│   ├── src/                      logika aplikasi, namespace ResepKita (PSR-4)
+│   │   ├── Core/                 Database, Request, Response, Auth, Format
+│   │   ├── Repository/           RecipeRepository, CategoryRepository, FavoriteRepository,
+│   │   │                         ReviewRepository, UserRepository
+│   │   ├── Service/              RecipeValidator, ImageUploader, ImageResizer
+│   │   └── .htaccess             melarang akses langsung dari browser
+│   ├── vendor/                   autoloader Composer (tanpa paket pihak ketiga)
+│   ├── composer.json  composer.lock
 │   ├── config/database.php       pengaturan koneksi MySQL
 │   └── uploads/                  foto resep dan profil (foto unggahan tidak ikut Git)
 ├── .gitattributes                pengaturan GitHub agar file .sql tampil di statistik bahasa
 ├── .gitignore                    daftar file yang tidak ikut ke GitHub (foto hasil unggahan)
 └── README.md
 ```
+
+## Arsitektur backend
+
+Backend memakai PHP native tanpa framework, tetapi logikanya dipisah menjadi class dengan tiga lapisan. Endpoint di `backend/api/` sengaja dibuat tipis: hanya membaca permintaan, memanggil class, lalu mengirim JSON.
+
+```
+Browser (jQuery Ajax)
+   │  permintaan HTTP
+   ▼
+backend/api/*.php        endpoint: memeriksa metode dan hak akses, merangkai class
+   │  memanggil
+   ▼
+src/Service/             aturan dan pekerjaan pendukung: validasi resep, proses foto
+src/Repository/          satu-satunya tempat query SQL (prepared statement PDO)
+   │
+   ▼
+MySQL (database resepkita)
+```
+
+`src/Core/` dipakai semua lapisan di atas untuk hal dasar: koneksi database, pembacaan permintaan, bentuk respons, dan sesi login.
+
+### Class di `backend/src`
+
+| Lapisan | Class | Tugas |
+|---------|-------|-------|
+| Core | `Database` | Koneksi PDO tunggal ke MySQL dari `config/database.php` (mode galat exception, tanpa emulasi prepared statement, zona waktu +07:00) |
+| Core | `Request` | Memeriksa metode HTTP dan header anti-CSRF, membaca isi permintaan (JSON atau form), serta pembersih teks dan angka |
+| Core | `Response` | Membentuk respons JSON standar `{ success, ... }`, termasuk respons galat |
+| Core | `Auth` | Session login, `requireLogin()` dan `requireAdmin()` (kode 401 dan 403), pembentuk data pengguna tanpa hash kata sandi |
+| Core | `Format` | Fungsi format kecil yang dipakai bersama (tanggal ISO) |
+| Repository | `RecipeRepository` | Resep: pencarian dan filter, daftar moderasi, resep milik pengguna, simpan, setujui, tolak, hapus, bahan dan langkah |
+| Repository | `CategoryRepository` | Kategori beserta jumlah resepnya, tambah, ubah, hapus, pengecekan nama kembar |
+| Repository | `FavoriteRepository` | Daftar favorit dan tombol tambah/hapus favorit (toggle) |
+| Repository | `ReviewRepository` | Ulasan per resep, daftar ulasan untuk admin, simpan (satu ulasan per pengguna per resep), hapus |
+| Repository | `UserRepository` | Akun dan peran, data login, pendaftaran, profil, daftar pengguna admin, ubah peran, hapus |
+| Service | `RecipeValidator` | Validasi isi form resep di server, dengan aturan yang sama dengan validasi jQuery di frontend |
+| Service | `ImageUploader` | Validasi, penyimpanan, dan penghapusan foto: jenis file dicek dari isinya, maksimal 2 MB, nama file diacak |
+| Service | `ImageResizer` | Memperkecil foto profil menjadi paling besar 256 piksel pada sisi terpanjang (memakai ekstensi GD dan EXIF) |
+
+### Contoh alur: menambah atau menghapus favorit
+
+`backend/api/favorites.php` (POST):
+
+1. `Request::requireMethod('GET', 'POST')` memeriksa metode dan header anti-CSRF.
+2. `Auth::requireLogin()` menolak pengunjung yang belum masuk (401).
+3. `RecipeRepository::find()` memastikan resepnya ada dan berstatus `disetujui` (jika tidak, 404).
+4. `FavoriteRepository::toggle()` menambah atau menghapus favorit lewat prepared statement.
+5. `Response::json()` mengirim `{ success: true, is_favorite: ... }`.
+
+Pola yang sama dipakai di semua endpoint, termasuk yang di folder `admin/` (di sana langkah 2 memakai `Auth::requireAdmin()`).
+
+### Menambah fitur baru
+
+- Query SQL baru ditulis sebagai method di class `Repository` yang sesuai (atau class baru). Jangan menulis SQL langsung di endpoint.
+- Aturan validasi atau pekerjaan pendukung masuk ke `Service`.
+- Endpoint cukup memuat `bootstrap.php`, lalu memanggil class lewat `use ResepKita\...`.
+- Satu class satu file, nama file sama dengan nama class (syarat PSR-4). Class baru langsung terbaca tanpa menjalankan perintah apa pun.
+
+## Composer dan autoload
+
+Composer dipakai hanya sebagai **pemuat otomatis (autoloader)** untuk class di `backend/src`. Proyek ini tidak memakai paket pihak ketiga, jadi `composer.lock` berisi daftar paket kosong.
+
+- `backend/composer.json` memetakan namespace `ResepKita\` ke folder `src/` (standar PSR-4) dan mensyaratkan PHP 8.1+ serta ekstensi `pdo`, `mbstring`, dan `fileinfo`.
+- `backend/api/bootstrap.php` memuat `vendor/autoload.php`, sehingga setiap endpoint cukup menulis `use ResepKita\Core\Auth;` tanpa `require` manual per class.
+- Folder `backend/vendor/` **ikut di repository**. Karena itu proyek langsung jalan di XAMPP tanpa Composer: cukup salin folder, impor database, dan buka situs.
+
+Kapan Composer dibutuhkan:
+
+| Situasi | Yang dilakukan |
+|---------|----------------|
+| Hanya menjalankan atau menambah class baru di `src/` | Tidak perlu apa-apa |
+| Mengubah bagian `autoload` di `composer.json` | Jalankan `composer dump-autoload` di folder `backend/` |
+| Folder `vendor/` hilang atau rusak | Jalankan `composer install` di folder `backend/` (tidak mengunduh paket apa pun, hanya membuat ulang autoloader) |
+
+Composer tidak ikut XAMPP; unduh dari <https://getcomposer.org> bila diperlukan.
+
+Jika semua endpoint API mengembalikan galat 500 atau respons kosong tepat setelah folder disalin, periksa dulu bahwa `backend/vendor/autoload.php` ada.
+
+## Ekstensi PHP
+
+| Ekstensi | Status | Dipakai untuk | Bila tidak aktif |
+|----------|--------|---------------|------------------|
+| `pdo_mysql` | wajib | koneksi ke MySQL lewat PDO | situs tidak bisa memuat data |
+| `mbstring` | wajib | pemotongan dan penghitungan teks UTF-8 (`mb_substr`, `mb_strlen`) | validasi dan pembersihan teks gagal |
+| `fileinfo` | wajib | memeriksa jenis foto dari isinya (`finfo`) | unggah foto ditolak |
+| `gd` | opsional | `ImageResizer`: memperkecil foto profil menjadi 256 piksel | foto profil disimpan apa adanya (ukuran asli, tetap maksimal 2 MB) |
+| `exif` | opsional | membaca arah putar foto JPEG dari ponsel sebelum diperkecil, agar foto tidak miring | foto profil JPEG tidak diperkecil (disimpan apa adanya); PNG dan WEBP tetap diperkecil |
+
+Semua unggahan tetap berjalan walau `gd` dan `exif` mati: `ImageResizer` hanya mengoptimalkan ukuran dan tidak pernah menggagalkan unggahan. Pemeriksaan jenis dan ukuran foto tetap dilakukan oleh `ImageUploader`.
+
+Cara memeriksa dan mengaktifkan di XAMPP:
+
+1. Buka `http://localhost/dashboard/phpinfo.php` dan cari "gd" serta "exif", atau jalankan `C:\xampp\php\php.exe -m` di Command Prompt.
+2. Bila belum ada, buka XAMPP Control Panel, klik **Config** pada baris Apache, pilih **PHP (php.ini)**.
+3. Cari baris `;extension=gd` dan `;extension=exif`, lalu hapus tanda titik koma di depannya.
+4. Pastikan `extension=mbstring` juga aktif (ekstensi `exif` membutuhkannya). Jika muncul peringatan urutan ekstensi, letakkan baris `exif` di bawah `mbstring`.
+5. Simpan, lalu **Stop** dan **Start** ulang Apache.
+
+Pengubahan ukuran saat ini hanya dipakai untuk foto profil (`api/profile.php`). Foto resep disimpan sesuai ukuran unggahan yang sudah lolos validasi.
 
 ## Database
 
@@ -115,11 +234,13 @@ Semua respons berupa JSON `{ "success": true/false, ... }`. Galat validasi berfo
 
 ## Keamanan yang diterapkan
 
-- Kata sandi disimpan sebagai hash (`password_hash`), login memakai `password_verify`, ID session diganti saat login.
-- Seluruh query memakai prepared statement PDO (mencegah SQL injection). Semua teks pengguna di-escape saat ditampilkan (mencegah XSS).
-- Hak akses dicek di server berdasarkan session dan role, bukan hanya disembunyikan di tampilan.
-- Permintaan POST wajib membawa header `X-Requested-With` (ditambahkan otomatis oleh jQuery) dan cookie session memakai `SameSite=Lax`, sebagai perlindungan CSRF.
-- Foto unggahan diperiksa jenis dan isinya (JPG, PNG, WEBP, maksimal 2 MB), diberi nama acak, dan folder `uploads/` dilarang menjalankan skrip PHP lewat `.htaccess`.
+- Kata sandi disimpan sebagai hash (`password_hash`), login memakai `password_verify`, ID session diganti saat login (`Auth::startSession`).
+- Seluruh query ada di class `Repository` dan memakai prepared statement PDO (mencegah SQL injection). Semua teks pengguna di-escape saat ditampilkan (mencegah XSS).
+- Hak akses dicek di server berdasarkan session dan role (`Auth::requireLogin` dan `Auth::requireAdmin`), bukan hanya disembunyikan di tampilan.
+- Permintaan POST wajib membawa header `X-Requested-With` (ditambahkan otomatis oleh jQuery, diperiksa `Request::requireMethod`) dan cookie session memakai `HttpOnly` serta `SameSite=Lax`, sebagai perlindungan CSRF.
+- Foto unggahan diperiksa jenis dan isinya (JPG, PNG, WEBP, maksimal 2 MB) oleh `ImageUploader`, diberi nama acak, dan folder `uploads/` dilarang menjalankan skrip PHP lewat `.htaccess`.
+- Folder `backend/src/` dan `backend/config/` ditutup dari akses langsung browser lewat `.htaccess`.
+- Galat server dicatat di log PHP dan tidak dicetak ke browser. Pesan galat rinci hanya ikut dikirim bila situs diakses dari `localhost`.
 - Jika dipasang di server sungguhan dengan HTTPS, aktifkan juga flag `secure` pada cookie session di `backend/api/bootstrap.php`.
 
 ---
@@ -151,7 +272,7 @@ pages/favorit.html        resep favorit
 pages/profil.html         profil pengguna
 css/style.css             gaya dan responsive (media query)
 js/config.js              konfigurasi, aturan validasi, state bersama (app.user, app.data, app.filters)
-js/utils.js               fungsi bantu (escape HTML, format, pemecah takaran, perapi data API)
+js/utils.js               fungsi bantu (escape HTML, format, pemecah takaran, avatar, perapi data API)
 js/api.js                 pembungkus Ajax ke backend/api
 js/auth.js                login, daftar, keluar, menu pengguna di header
 js/recipe-modal.js        modal detail, kalkulator porsi, favorit, rating dan ulasan
@@ -169,6 +290,7 @@ images/                   logo (foto resep kini ada di backend/uploads/recipes)
 - Pencarian dan filter dijalankan oleh database (judul atau bahan, kategori, waktu masak, kesulitan, urutan). Mengetik di kolom cari menunggu 300 ms sebelum meminta data ke server.
 - Form unggah: validasi jQuery di browser, lalu divalidasi ulang oleh server. Foto dikirim sebagai file (FormData).
 - Takaran bahan (`2 sdm`, `1 1/2 gelas`) dipecah menjadi angka dan satuan sehingga ikut berubah saat porsi diubah. Takaran tanpa angka (`secukupnya`) ditampilkan apa adanya.
+- Ulasan menampilkan foto profil (avatar) pengulas.
 
 ## Konvensi penulisan JavaScript (frontend)
 
@@ -184,12 +306,12 @@ images/                   logo (foto resep kini ada di backend/uploads/recipes)
 
 # Backend dan sesi admin
 
-Dikerjakan oleh Achmad Mohammad Rivaldi (NIM 25091397061). Folder `backend/`; detail panel admin ada di `backend/README.md`.
+Dikerjakan oleh Achmad Mohammad Rivaldi (NIM 25091397061). Folder `backend/`; detail panel admin ada di `backend/README.md`, sedangkan arsitektur class, Composer, dan ekstensi PHP dijelaskan di bagian [Arsitektur backend](#arsitektur-backend) di atas.
 
 | Modul | Bagian (modul admin) |
 |------|---------------------------|
 | Layout | Layout utama `index.html`: login admin, sidebar, topbar, dashboard (kartu statistik, komposisi status, resep terbaru) |
-| Moderasi | Moderasi resep: cari, filter status, setujui, tolak dengan alasan, hapus, detail resep |
+| Moderasi | Moderasi resep: cari, filter status, setujui, tolak dengan alasan, hapus, detail resep (dengan foto) |
 | Kategori | Form kelola kategori resep dengan validasi jQuery, plus daftar kategori (ubah dan hapus) |
 
-Pengembangan lanjutan setelah terhubung ke database MySQL: API PHP (folder `backend/api/`), halaman Kelola Pengguna (ubah peran dan hapus akun), dan halaman Kelola Ulasan (hapus ulasan yang tidak pantas).
+Pengembangan lanjutan setelah terhubung ke database MySQL: API PHP (folder `backend/api/`) yang kemudian dirapikan menjadi class di `backend/src/` dengan autoload Composer, halaman Kelola Pengguna (ubah peran dan hapus akun), dan halaman Kelola Ulasan (hapus ulasan yang tidak pantas).
