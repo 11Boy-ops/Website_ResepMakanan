@@ -56,8 +56,13 @@
   $(function () {
     app.auth.init(enter);
     $(window).on('hashchange', function () { if (app.user) { showPage(); } });
-    $('#logout').on('click', function () { app.auth.logout().always(function () { leave(); }); });
-    $('#burger').on('click', function () {
+    // Keluar: kembali ke website umum (login umum ada di sana), bukan ke form login admin.
+    // replace() agar tombol Kembali di browser tidak membuka lagi halaman panel yang sudah tidak berlaku.
+    $('#logout').on('click', function () {
+      app.auth.logout()
+        .done(function () { app.user = null; location.replace(cfg.siteUrl); })
+        .fail(function (err) { app.toast('Gagal keluar: ' + err.message, 'bad'); });
+    });    $('#burger').on('click', function () {
       var open = $('#side').toggleClass('open').hasClass('open');
       $('#scrim').toggleClass('on', open); $(this).attr('aria-expanded', open);
     });
