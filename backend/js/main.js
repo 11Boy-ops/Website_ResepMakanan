@@ -5,6 +5,7 @@
 (function (app) {
   'use strict';
   var cfg = app.config;
+  var loginTitle = document.title;   // judul asli halaman, dipakai lagi saat kembali ke form login
   var initPage = {
     moderasi: function () { app.moderasi.init(); },
     kategori: function () { app.kategori.init(); },
@@ -45,6 +46,7 @@
 
   function leave(message) {
     app.user = null;
+    document.title = loginTitle;
     $('#app').prop('hidden', true); $('#login').prop('hidden', false);
     app.auth.showError(message || '');
     $('#user').trigger('focus');
