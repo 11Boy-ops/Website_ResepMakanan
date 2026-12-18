@@ -64,7 +64,8 @@
       app.auth.logout()
         .done(function () { app.user = null; location.replace(cfg.siteUrl); })
         .fail(function (err) { app.toast('Gagal keluar: ' + err.message, 'bad'); });
-    });    $('#burger').on('click', function () {
+    });
+    $('#burger').on('click', function () {
       var open = $('#side').toggleClass('open').hasClass('open');
       $('#scrim').toggleClass('on', open); $(this).attr('aria-expanded', open);
     });
