@@ -7,93 +7,69 @@
  * Resep baru atau yang diubah selalu berstatus pending sampai dimoderasi admin.
  */
 require __DIR__ . '/bootstrap.php';
-require __DIR__ . '/recipe_lib.php';
 
-$method = require_method('GET', 'POST');
-$user = current_user();
+use ResepKita\Core\{Auth, Database, Request, Response};
+use ResepKita\Repository\{FavoriteRepository, RecipeRepository, ReviewRepository};
+use ResepKita\Service\{ImageUploader, RecipeValidator};
+
+$method = Request::requireMethod('GET', 'POST');
+$user = Auth::currentUser();
+
+$pdo = Database::connection();
+$recipes = new RecipeRepository($pdo);
 
 /* ---------- GET: detail ---------- */
 if ($method === 'GET') {
-    $row = find_recipe_row(int_in($_GET, 'id'));
-    if (!$row) { fail('Resep tidak ditemukan.', 404); }
+    $row = $recipes->find(Request::integer($_GET, 'id'));
+    if (!$row) { Response::fail('Resep tidak ditemukan.', 404); }
     $isOwner = $user && (int) $user['id'] === (int) $row['user_id'];
     $isAdmin = $user && $user['role'] === 'admin';
-    if ($row['status'] !== 'disetujui' && !$isOwner && !$isAdmin) { fail('Resep tidak ditemukan.', 404); }
+    if ($row['status'] !== 'disetujui' && !$isOwner && !$isAdmin) { Response::fail('Resep tidak ditemukan.', 404); }
 
-    $recipe = shape_recipe($row);
-    $recipe['ingredients'] = fetch_ingredients((int) $row['id']);
-    $recipe['steps'] = fetch_steps((int) $row['id']);
+    $recipeId = (int) $row['id'];
+    $recipe = RecipeRepository::shape($row);
+    $recipe['ingredients'] = $recipes->ingredients($recipeId);
+    $recipe['steps'] = $recipes->steps($recipeId);
     $recipe['is_owner'] = $isOwner;
-
-    $st = db()->prepare('SELECT v.id, v.user_id, v.rating, v.comment, v.created_at, u.full_name
-                         FROM reviews v JOIN users u ON u.id = v.user_id WHERE v.recipe_id = ? ORDER BY v.created_at DESC');
-    $st->execute([$row['id']]);
-    $recipe['reviews'] = array_map(fn ($v) => [
-        'id' => (int) $v['id'], 'author' => $v['full_name'], 'rating' => (int) $v['rating'],
-        'comment' => $v['comment'], 'created_at' => iso_date($v['created_at']),
-        'mine' => $user && (int) $user['id'] === (int) $v['user_id'],
-    ], $st->fetchAll());
-
-    $recipe['is_favorite'] = false;
-    if ($user) {
-        $st = db()->prepare('SELECT 1 FROM favorites WHERE user_id = ? AND recipe_id = ?');
-        $st->execute([$user['id'], $row['id']]);
-        $recipe['is_favorite'] = (bool) $st->fetchColumn();
-    }
-    json_out(['success' => true, 'recipe' => $recipe]);
+    $recipe['reviews'] = (new ReviewRepository($pdo))->forRecipe($recipeId, $user ? (int) $user['id'] : null);
+    $recipe['is_favorite'] = $user ? (new FavoriteRepository($pdo))->isFavorite((int) $user['id'], $recipeId) : false;
+    Response::json(['success' => true, 'recipe' => $recipe]);
 }
 
 /* ---------- POST ---------- */
-$user = require_login();
-$in = input();
+$user = Auth::requireLogin();
+$in = Request::input();
 
 if (($_GET['action'] ?? '') === 'delete') {
-    $row = find_recipe_row(int_in($in, 'id'));
-    if (!$row || (int) $row['user_id'] !== (int) $user['id']) { fail('Resep tidak ditemukan.', 404); }
-    db()->prepare('DELETE FROM recipes WHERE id = ?')->execute([$row['id']]);
-    delete_uploaded_image('recipes', $row['photo']);
-    json_out(['success' => true]);
+    $row = $recipes->find(Request::integer($in, 'id'));
+    if (!$row || (int) $row['user_id'] !== (int) $user['id']) { Response::fail('Resep tidak ditemukan.', 404); }
+    $recipes->delete((int) $row['id']);
+    ImageUploader::delete('recipes', $row['photo']);
+    Response::json(['success' => true]);
 }
 
-$editId = int_in($in, 'id');
+$editId = Request::integer($in, 'id');
 $existing = null;
 if ($editId > 0) {
-    $existing = find_recipe_row($editId);
-    if (!$existing || (int) $existing['user_id'] !== (int) $user['id']) { fail('Resep tidak ditemukan.', 404); }
+    $existing = $recipes->find($editId);
+    if (!$existing || (int) $existing['user_id'] !== (int) $user['id']) { Response::fail('Resep tidak ditemukan.', 404); }
 }
 
-[$data, $errors] = validate_recipe_input($in);
+[$data, $errors] = (new RecipeValidator($pdo))->validate($in);
 $hasNewPhoto = !empty($_FILES['photo']) && $_FILES['photo']['error'] !== UPLOAD_ERR_NO_FILE;
 if (!$existing && !$hasNewPhoto) { $errors['photo'] = 'Pilih foto resep.'; }
-if ($errors) { fail('Periksa kembali isian resep.', 422, $errors); }
+if ($errors) { Response::fail('Periksa kembali isian resep.', 422, $errors); }
 
-$newPhoto = store_uploaded_image('photo', 'recipes');   // gagal validasi -> fail() otomatis
+$newPhoto = ImageUploader::store('photo', 'recipes');   // gagal validasi -> Response::fail() otomatis
 
-$pdo = db();
 try {
-    $pdo->beginTransaction();
-    if ($existing) {
-        $pdo->prepare("UPDATE recipes SET category_id = ?, title = ?, description = ?, photo = ?, servings = ?, cook_time = ?,
-                       difficulty = ?, status = 'pending', rejection_note = NULL, approved_by = NULL WHERE id = ?")
-            ->execute([$data['category_id'], $data['title'], $data['description'], $newPhoto ?: $existing['photo'],
-                       $data['servings'], $data['cook_time'], $data['difficulty'], $existing['id']]);
-        $recipeId = (int) $existing['id'];
-    } else {
-        $pdo->prepare("INSERT INTO recipes (user_id, category_id, title, description, photo, servings, cook_time, difficulty, status)
-                       VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'pending')")
-            ->execute([$user['id'], $data['category_id'], $data['title'], $data['description'], $newPhoto,
-                       $data['servings'], $data['cook_time'], $data['difficulty']]);
-        $recipeId = (int) $pdo->lastInsertId();
-    }
-    replace_recipe_children($recipeId, $data['ingredients'], $data['steps']);
-    $pdo->commit();
+    $recipeId = $recipes->save((int) $user['id'], $data, $newPhoto, $existing);
 } catch (Throwable $e) {
-    if ($pdo->inTransaction()) { $pdo->rollBack(); }
-    delete_uploaded_image('recipes', $newPhoto);
+    ImageUploader::delete('recipes', $newPhoto);
     throw $e;
 }
-if ($existing && $newPhoto) { delete_uploaded_image('recipes', $existing['photo']); }
+if ($existing && $newPhoto) { ImageUploader::delete('recipes', $existing['photo']); }
 
-json_out(['success' => true, 'id' => $recipeId, 'status' => 'pending',
+Response::json(['success' => true, 'id' => $recipeId, 'status' => 'pending',
           'message' => $existing ? 'Resep diperbarui dan menunggu moderasi ulang oleh admin.'
                                  : 'Resep berhasil dikirim dan menunggu persetujuan admin.'], $existing ? 200 : 201);

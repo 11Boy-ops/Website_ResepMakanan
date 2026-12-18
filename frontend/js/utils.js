@@ -95,8 +95,19 @@
     };
   }
 
+    /** Avatar bulat: foto profil jika ada, jika tidak lingkaran berwarna berisi huruf awal nama. */
+  function avatarHtml(name, url) {
+    name = String(name == null ? '' : name).trim();
+    if (url) { return '<img class="av" src="' + escapeHtml(url) + '" alt="" width="40" height="40" loading="lazy">'; }
+    var hue = 0;
+    for (var i = 0; i < name.length; i++) { hue = (hue * 31 + name.charCodeAt(i)) % 360; }
+    var initial = escapeHtml((Array.from(name)[0] || '?').toUpperCase());
+    return '<span class="av av-i" style="background:hsl(' + hue + ',50%,36%)" aria-hidden="true">' + initial + '</span>';
+  }
+
   app.utils = {
     escapeHtml: escapeHtml,
+    avatarHtml: avatarHtml,
     formatNumber: formatNumber,
     formatDate: formatDate,
     formatRatingLabel: formatRatingLabel,

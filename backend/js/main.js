@@ -4,6 +4,7 @@
  */
 (function (app) {
   'use strict';
+  $.ajaxSetup({ cache: false });   // halaman pages/*.html dan data API selalu diambil ulang, tidak dari cache browser
   var cfg = app.config;
   var loginTitle = document.title;   // judul asli halaman, dipakai lagi saat kembali ke form login
   var initPage = {

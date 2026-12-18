@@ -7,45 +7,41 @@
  */
 require __DIR__ . '/../bootstrap.php';
 
-$method = require_method('GET', 'POST');
-$admin = require_admin();
+use ResepKita\Core\{Auth, Database, Request, Response};
+use ResepKita\Repository\{RecipeRepository, UserRepository};
+use ResepKita\Service\ImageUploader;
+
+$method = Request::requireMethod('GET', 'POST');
+$admin = Auth::requireAdmin();
+
+$pdo = Database::connection();
+$users = new UserRepository($pdo);
 
 if ($method === 'GET') {
-    $rows = db()->query('SELECT u.id, u.full_name, u.username, u.email, u.created_at, r.role_name AS role,
-                                (SELECT COUNT(*) FROM recipes x WHERE x.user_id = u.id) AS recipe_count
-                         FROM users u JOIN roles r ON r.id = u.role_id ORDER BY u.id')->fetchAll();
-    foreach ($rows as &$r) {
-        $r['id'] = (int) $r['id']; $r['recipe_count'] = (int) $r['recipe_count'];
-        $r['created_at'] = iso_date($r['created_at']);
-    }
-    json_out(['success' => true, 'users' => $rows, 'me' => (int) $admin['id']]);
+    Response::json(['success' => true, 'users' => $users->listForAdmin(), 'me' => (int) $admin['id']]);
 }
 
-$in = input();
-$id = int_in($in, 'id');
-if ($id === (int) $admin['id']) { fail('Anda tidak dapat mengubah atau menghapus akun sendiri.', 409); }
+$in = Request::input();
+$id = Request::integer($in, 'id');
+if ($id === (int) $admin['id']) { Response::fail('Anda tidak dapat mengubah atau menghapus akun sendiri.', 409); }
 
-$st = db()->prepare('SELECT id, photo FROM users WHERE id = ?');
-$st->execute([$id]);
-$target = $st->fetch();
-if (!$target) { fail('Pengguna tidak ditemukan.', 404); }
+$target = $users->findBasic($id);
+if (!$target) { Response::fail('Pengguna tidak ditemukan.', 404); }
 
-switch (str_in($in, 'action')) {
+switch (Request::text($in, 'action')) {
     case 'set_role':
-        $role = str_in($in, 'role');
-        if (!in_array($role, ['admin', 'member'], true)) { fail('Peran tidak valid.', 422); }
-        db()->prepare('UPDATE users SET role_id = (SELECT id FROM roles WHERE role_name = ?) WHERE id = ?')->execute([$role, $id]);
+        $role = Request::text($in, 'role');
+        if (!in_array($role, ['admin', 'member'], true)) { Response::fail('Peran tidak valid.', 422); }
+        $users->setRole($id, $role);
         break;
     case 'delete':
         // Foto resep pengguna ikut dibersihkan; barisnya terhapus otomatis lewat ON DELETE CASCADE.
-        $st = db()->prepare('SELECT photo FROM recipes WHERE user_id = ?');
-        $st->execute([$id]);
-        $photos = array_column($st->fetchAll(), 'photo');
-        db()->prepare('DELETE FROM users WHERE id = ?')->execute([$id]);
-        foreach ($photos as $p) { delete_uploaded_image('recipes', $p); }
-        delete_uploaded_image('profiles', $target['photo']);
+        $photos = (new RecipeRepository($pdo))->photosByUser($id);
+        $users->delete($id);
+        foreach ($photos as $p) { ImageUploader::delete('recipes', $p); }
+        ImageUploader::delete('profiles', $target['photo']);
         break;
     default:
-        fail('Aksi tidak dikenal.', 400);
+        Response::fail('Aksi tidak dikenal.', 400);
 }
-json_out(['success' => true]);
+Response::json(['success' => true]);
