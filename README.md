@@ -4,6 +4,7 @@ Website Resep Makanan. Pemrograman Web, D4 Manajemen Informatika, Universitas Ne
 
 - Kelompok: B10 (kelas B, angkatan 2025), proposal "Website Resep Makanan (ResepKita)"
 - Dosen: Ari Kurniawan, S.Kom., M.T.
+- Versi final yang dinilai: tag [`v1.0`](https://github.com/11Boy-ops/Website_ResepMakanan/tree/v1.0)
 
 Repository ini dikerjakan oleh **dua orang** dan berisi tiga bagian yang kini sudah terhubung:
 
@@ -71,6 +72,8 @@ Akun anggota lain dari data contoh (`siti`, `budi`, `dewi`, `rizky`, `nadia`, `a
 Website_ResepMakanan/
 ├── database/
 │   └── resepkita.sql             skema 8 tabel + data awal
+├── docs/
+│   └── bagan/                    bagan perancangan proposal (gambar 3.1 sampai 3.5)
 ├── frontend/                     halaman pengunjung dan anggota (HTML, CSS, jQuery)
 │   ├── index.html
 │   ├── pages/                    katalog, unggah, saya, favorit, profil (dimuat dengan Ajax)
@@ -198,9 +201,23 @@ Cara memeriksa dan mengaktifkan di XAMPP:
 
 Pengubahan ukuran saat ini hanya dipakai untuk foto profil (`api/profile.php`). Foto resep disimpan sesuai ukuran unggahan yang sudah lolos validasi.
 
+## Bagan perancangan
+
+Bagan dari Bab 3 proposal disimpan sebagai gambar di folder `docs/bagan/`.
+
+| Gambar | Isi | File |
+|--------|-----|------|
+| 3.1 | Flowchart alur sistem | [gambar-3.1-flowchart.jpg](docs/bagan/gambar-3.1-flowchart.jpg) |
+| 3.2 | Use case diagram | [gambar-3.2-use-case-diagram.jpg](docs/bagan/gambar-3.2-use-case-diagram.jpg) |
+| 3.3 | Activity diagram unggah dan moderasi resep | [gambar-3.3-activity-unggah-moderasi.png](docs/bagan/gambar-3.3-activity-unggah-moderasi.png) |
+| 3.4 | Activity diagram pencarian, favorit, rating, dan ulasan | [gambar-3.4-activity-pencarian-interaksi.png](docs/bagan/gambar-3.4-activity-pencarian-interaksi.png) |
+| 3.5 | ERD (8 tabel) | [gambar-3.5-erd.jpg](docs/bagan/gambar-3.5-erd.jpg) |
+
+![ERD ResepKita](docs/bagan/gambar-3.5-erd.jpg)
+
 ## Database
 
-Tabel mengikuti ERD dan Tabel 3.1 sampai 3.8 proposal: `roles`, `users`, `categories`, `recipes`, `recipe_ingredients`, `recipe_steps`, `favorites`, `reviews`.
+Tabel mengikuti ERD (lihat [Bagan perancangan](#bagan-perancangan)) dan Tabel 3.1 sampai 3.8 proposal: `roles`, `users`, `categories`, `recipes`, `recipe_ingredients`, `recipe_steps`, `favorites`, `reviews`.
 
 Catatan penyesuaian:
 
