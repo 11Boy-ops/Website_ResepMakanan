@@ -73,7 +73,8 @@ Website_ResepMakanan/
 ├── database/
 │   └── resepkita.sql             skema 8 tabel + data awal
 ├── docs/
-│   └── bagan/                    bagan perancangan proposal (gambar 3.1 sampai 3.5)
+│   ├──bagan/                     bagan perancangan proposal (gambar 3.1 sampai 3.5
+│   └── laporan/                  file pdf laporan
 ├── frontend/                     halaman pengunjung dan anggota (HTML, CSS, jQuery)
 │   ├── index.html
 │   ├── pages/                    katalog, unggah, saya, favorit, profil (dimuat dengan Ajax)
